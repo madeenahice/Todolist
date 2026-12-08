@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF3E8">
+  <meta name="description" content="To Do List สำหรับจัดการงานและติดตามความคืบหน้า">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="To Do List">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>To Do List</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #FAF3E8;
+      --card: #FFFDF9;
+      --ink: #5C4028;
+      --muted: #8C6D53;
+      --brown: #9C734B;
+      --bread: #F4B853;
+      --line: #E6D5B8;
+      --coral: #E86F5C;
+      --orange: #F2994A;
+      --butter: #F2C94C;
+      --sage: #A3B899;
+      --shadow: 0 8px 24px rgba(92, 64, 40, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image: radial-gradient(#F3E5CE 1px, transparent 1px);
+      background-size: 19px 19px;
+      font-family: "Prompt", "Mali", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.ice-theme {
+      --paper: #FFF5F7;
+      --card: #FFFBFC;
+      --line: #EDCBD6;
+      --brown: #8C465F;
+      --bread: #F6CAD9;
+      --pet-tint: #FBE1E9;
+      --pet-dots: #EFD9E2;
+      --pet-sheet: url("./ice-cat-stickers.jpg");
+      --pet-sheet-size: 380% 481%;
+      --pet-face: 9.9% 6.7%;
+    }
+    body.dog-theme {
+      --paper: #F7F1FC;
+      --card: #FDFBFF;
+      --line: #D9C7ED;
+      --brown: #69488C;
+      --bread: #DAC3F3;
+      --pet-tint: #ECE0F8;
+      --pet-dots: #E6D8F3;
+      --pet-sheet: url("./ing-dog-stickers.jpg");
+      --pet-sheet-size: 374% 470%;
+      --pet-face: 7.4% 4.2%;
+    }
+    body:is(.ice-theme, .dog-theme) {
+      --ink: #25283D;
+      --muted: #536078;
+      background-image: radial-gradient(var(--pet-dots) 1px, transparent 1px);
+    }
+    body:is(.ice-theme, .dog-theme) .topbar,
+    body:is(.ice-theme, .dog-theme) .bottom-nav {
+      background: var(--paper);
+      border-color: var(--line);
+    }
+    body:is(.ice-theme, .dog-theme) :is(.paw-button, .nav-button.active, .summary-card.total, .fiscal-control select) {
+      background: var(--pet-tint);
+      color: var(--brown);
+    }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    .app-shell { width: min(100%, 620px); min-height: 100vh; margin: 0 auto; padding-bottom: 104px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 5; padding: 18px 20px 14px;
+      background: rgba(250, 243, 232, .94); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(230, 213, 184, .65);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center;
+      overflow: hidden; border-radius: 22%; background: var(--card); box-shadow: var(--shadow);
+      background-image: var(--pet-sheet, url("./happy-paws-stickers.jpg"));
+      background-repeat: no-repeat; background-size: var(--pet-sheet-size, 377% 480%);
+      background-position: var(--pet-face, 9.7% 6.7%);
+    }
+    h1 { margin: 0; font-family: "Mali", "Prompt", sans-serif; font-size: 21px; line-height: 1.25; }
+    .sync-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+    .sync-state { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sage); }
+    .sync-dot.pending { background: var(--bread); }
+    .sync-dot.error { background: var(--coral); }
+    .settings-button, .icon-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px;
+      padding: 6px 11px; border: 1px solid var(--line); border-radius: 13px; background: var(--card);
+      color: var(--brown); cursor: pointer; font-size: 12px;
+    }
+    main { padding: 16px 16px 24px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin: 2px 2px 12px; }
+    .section-heading h2 { margin: 0; font-family: "Mali", sans-serif; font-size: 19px; }
+    .task-stickers {
+      display: flex; justify-content: center; gap: clamp(8px, 3vw, 18px);
+      margin: 0 0 16px; padding: 16px 10px; border: 1px solid var(--line); border-radius: 22px;
+      background: var(--pet-tint);
+    }
+    .task-sticker {
+      width: min(26%, 100px); aspect-ratio: 1; border-radius: 16%;
+      background-image: var(--pet-sheet); background-repeat: no-repeat;
+      background-size: var(--pet-sheet-size); background-position: var(--pet-face);
+      box-shadow: 0 4px 10px rgba(41,51,79,.12);
+    }
+    .ice-theme .task-sticker:nth-child(2) { background-position: 50% 6.7%; }
+    .ice-theme .task-sticker:nth-child(3) { background-position: 90.3% 93.5%; }
+    .dog-theme .task-sticker:nth-child(2) { background-position: 50% 4.2%; }
+    .dog-theme .task-sticker:nth-child(3) { background-position: 50% 34.8%; }
+    .count-label { color: var(--muted); font-size: 12px; }
+    .filter-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 12px; scrollbar-width: none; }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 99px;
+      background: rgba(255,253,249,.8); color: var(--muted); cursor: pointer; font-size: 12px;
+    }
+    .chip.active { border-color: var(--brown); background: var(--brown); color: white; }
+    .task-list { display: grid; gap: 11px; }
+    .task-card {
+      position: relative; overflow: hidden; display: grid; grid-template-columns: 7px 1fr;
+      border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: var(--shadow);
+    }
+    .deadline-bar { background: var(--butter); }
+    .deadline-bar.overdue { background: var(--coral); }
+    .deadline-bar.soon { background: var(--orange); }
+    .deadline-bar.done { background: var(--sage); }
+    .task-content { min-width: 0; padding: 13px 13px 12px; }
+    .task-topline { display: flex; align-items: flex-start; gap: 9px; }
+    .paw-button {
+      width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 15px; background: #FFF8E9; color: var(--brown); cursor: pointer;
+    }
+    .paw-button svg { width: 25px; height: 25px; }
+    .task-title-wrap { min-width: 0; flex: 1; }
+    .task-title { margin: 1px 0 4px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    .task-title.completed { color: var(--muted); text-decoration: line-through; }
+    .task-description { margin: 0; color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .task-actions { display: flex; gap: 5px; }
+    .task-actions button { min-width: 34px; min-height: 34px; padding: 5px; border: 0; border-radius: 11px; background: transparent; color: var(--muted); cursor: pointer; }
+    .task-actions button:active, .settings-button:active, .chip:active { transform: scale(.96); }
+    .task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 11px 0 0 51px; }
+    .meta-pill { padding: 4px 8px; border: 1px solid #EFE3D0; border-radius: 99px; background: #FFF9EF; color: var(--muted); font-size: 10px; }
+    .meta-pill.priority-high { color: #A74B3D; border-color: #F1C5BA; background: #FFF2EE; }
+    .meta-pill.priority-medium { color: #9B642F; border-color: #F2D2A9; background: #FFF7E9; }
+    .meta-pill.priority-low { color: #6D8265; border-color: #D4E0CD; background: #F3F8F0; }
+    .empty-state { padding: 34px 18px; border: 1px dashed var(--line); border-radius: 22px; background: rgba(255,253,249,.72); text-align: center; }
+    .empty-state h3 { margin: 0 0 5px; font-family: "Mali", sans-serif; font-size: 17px; }
+    .empty-state p { margin: 0; color: var(--muted); font-size: 12px; }
+    .fab {
+      position: fixed; z-index: 8; right: max(20px, calc((100vw - 580px) / 2)); bottom: calc(94px + env(safe-area-inset-bottom));
+      min-height: 54px; display: flex; align-items: center; gap: 8px; padding: 0 19px;
+      border: 2px solid var(--brown); border-radius: 19px; background: var(--bread); box-shadow: 0 6px 16px rgba(92,64,40,.18);
+      color: var(--ink); cursor: pointer; font-weight: 600;
+    }
+    .fab span:first-child { font-size: 24px; line-height: 1; }
+    .bottom-nav {
+      position: fixed; z-index: 7; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 620px);
+      display: grid; grid-template-columns: repeat(3, 1fr); padding: 9px 18px calc(9px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line); background: rgba(255,253,249,.96); backdrop-filter: blur(14px);
+    }
+    .nav-button {
+      display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px;
+      padding: 4px; border: 0; border-radius: 16px; background: transparent;
+      color: var(--muted); cursor: pointer; font-size: 11px;
+    }
+    .nav-icon {
+      position: relative; display: block; width: 35px; height: 35px; border-radius: 22%;
+      background-image: var(--pet-sheet, url("./happy-paws-stickers.jpg"));
+      background-repeat: no-repeat; background-size: var(--pet-sheet-size, 377% 480%);
+      background-position: var(--nav-icon-position);
+    }
+    .nav-button[data-view="home"] { --nav-icon-position: 9.7% 6.7%; }
+    .nav-button[data-view="tasks"] { --nav-icon-position: 50% 6.7%; }
+    .nav-button[data-view="summary"] { --nav-icon-position: 90.5% 93.5%; }
+    .ice-theme .nav-button[data-view="home"] { --nav-icon-position: var(--pet-face); }
+    .ice-theme .nav-button[data-view="tasks"] { --nav-icon-position: 9.9% 35.6%; }
+    .ice-theme .nav-button[data-view="summary"] { --nav-icon-position: 90.3% 93.5%; }
+    .dog-theme .nav-button[data-view="home"] { --nav-icon-position: 50% 4.2%; }
+    .dog-theme .nav-button[data-view="tasks"] { --nav-icon-position: 50% 34.8%; }
+    .dog-theme .nav-button[data-view="summary"] { --nav-icon-position: 92.6% 96.4%; }
+    .nav-button[data-view="tasks"] .nav-icon::after,
+    .nav-button[data-view="summary"] .nav-icon::after {
+      position: absolute; right: -5px; bottom: -2px; display: grid; place-items: center;
+      width: 15px; height: 15px; border: 1px solid currentColor; border-radius: 5px;
+      background: var(--card); color: #25283D; font: 700 10px/1 sans-serif;
+    }
+    .nav-button[data-view="tasks"] .nav-icon::after { content: "✓"; }
+    .nav-button[data-view="summary"] .nav-icon::after {
+      content: "";
+      background:
+        linear-gradient(currentColor, currentColor) 3px 8px / 2px 4px no-repeat,
+        linear-gradient(currentColor, currentColor) 6px 6px / 2px 6px no-repeat,
+        linear-gradient(currentColor, currentColor) 9px 3px / 2px 9px no-repeat,
+        var(--card);
+    }
+    .nav-button:focus-visible { outline: 2px solid var(--brown); outline-offset: 2px; }
+    .nav-button.active { background: #FFF4DC; color: var(--brown); font-weight: 600; }
+    #homeView { color: #25283D; }
+    .home-pet-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: clamp(12px, 4vw, 28px);
+      margin: 0 0 24px; padding: clamp(14px, 4vw, 26px); border: 2px solid #25283D;
+      border-radius: 26px; background: #F7CFD9; box-shadow: 0 4px 0 #25283D;
+    }
+    .home-pet-pair {
+      width: clamp(88px, 28vw, 158px); aspect-ratio: 1; flex-shrink: 0; border-radius: 20%;
+      background: url("./happy-paws-stickers.jpg") no-repeat 9.7% 64.5% / 377% 480%;
+    }
+    .home-pet-copy strong {
+      display: block; font-family: "Mali", "Prompt", sans-serif; font-size: clamp(24px, 6vw, 48px);
+      line-height: 1.12;
+    }
+    .home-pet-copy small { display: block; margin-top: 8px; font-size: 13px; }
+    .home-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .home-option {
+      display: grid; justify-items: center; gap: 9px; min-width: 0; padding: 14px 8px;
+      border: 2px solid #25283D; border-radius: 20px; background: var(--card);
+      box-shadow: 0 3px 0 #25283D; text-align: center; cursor: pointer;
+    }
+    .home-option[data-pet="cat"] { background: #FBE1E9; }
+    .home-option[data-pet="dog"] { background: #ECE0F8; }
+    .home-option:active { transform: translateY(2px); }
+    .home-option-icon {
+      width: 80px; height: 80px; flex: 0 0 80px; display: block;
+      border-radius: 20%; background-image: url("./happy-paws-stickers.jpg");
+      background-repeat: no-repeat; background-size: 377% 480%;
+    }
+    .home-option-icon.cat { background-position: 90.5% 6.7%; }
+    .home-option-icon.dog { background-position: 9.7% 93.5%; }
+    .home-option-copy { min-width: 0; }
+    .home-option-copy strong { display: block; font-size: 18px; }
+    .home-option-copy small { display: block; margin-top: 3px; font-size: 12px; }
+    .admin-entry { width: 100%; min-height: 46px; margin-top: 16px; border: 1px dashed var(--brown); border-radius: 15px; background: rgba(255,253,249,.8); color: var(--brown); cursor: pointer; font-size: 12px; }
+    .admin-badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 99px; background: #FFF1D1; font-size: 9px; }
+    .admin-list { display: grid; gap: 7px; margin: 5px 0; }
+    .admin-person { padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: #FFFAF1; font-size: 12px; }
+    .pet-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+    .pet-picker legend { grid-column: 1 / -1; margin: 0 0 5px 2px; color: var(--muted); font-size: 11px; }
+    .pet-choice { display: flex; align-items: center; gap: 7px; min-height: 60px; padding: 7px; border: 1px solid var(--line); border-radius: 15px; background: #FFFCF6; cursor: pointer; font-size: 12px; }
+    .pet-choice input { width: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; accent-color: var(--brown); }
+    .pet-choice .home-option-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
+    .summary-intro { margin: 2px 2px 15px; color: var(--muted); font-size: 12px; }
+    .quarter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quarter-card {
+      display: flex; min-width: 0; min-height: 148px; flex-direction: column; padding: 13px;
+      border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, #FFFDF9, #FFF5E3);
+      box-shadow: 0 5px 15px rgba(92,64,40,.06); text-align: left; cursor: pointer;
+    }
+    .quarter-card:nth-child(2) { background: linear-gradient(145deg, #FFFDF9, #FFF0E3); }
+    .quarter-card:nth-child(3) { background: linear-gradient(145deg, #FFFDF9, #F7F2E5); }
+    .quarter-card:nth-child(4) { background: linear-gradient(145deg, #FFFDF9, #F1F6EC); }
+    .quarter-card:active { transform: scale(.98); }
+    .quarter-title { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+    .quarter-name { font-family: "Mali", sans-serif; font-size: 14px; font-weight: 700; }
+    .quarter-range { color: var(--muted); font-size: 10px; }
+    .quarter-success-label { margin-top: 11px; color: #6D8265; font-size: 11px; font-weight: 600; }
+    .quarter-success { display: flex; align-items: baseline; gap: 5px; margin-top: 1px; color: var(--ink); }
+    .quarter-success strong { font-family: "Mali", sans-serif; font-size: 27px; line-height: 1.15; }
+    .quarter-success span { color: var(--muted); font-size: 10px; }
+    .quarter-ongoing { margin-top: auto; padding-top: 7px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .summary-filter { margin-bottom: 12px; }
+    .fiscal-control { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+    .fiscal-control label { font-size: 12px; font-weight: 600; }
+    .fiscal-control select { min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #FFF9EF; color: var(--ink); }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .summary-card {
+      position: relative; min-height: 143px; padding: 15px; overflow: hidden; border: 1px solid var(--line);
+      border-radius: 21px; background: var(--card); box-shadow: var(--shadow); text-align: left; cursor: pointer;
+    }
+    .summary-card::after { position: absolute; right: 7px; bottom: -16px; content: "🐾"; opacity: .14; font-size: 57px; transform: rotate(-18deg); }
+    .summary-card.total { grid-column: 1 / -1; min-height: 105px; background: #FFF4DC; }
+    .summary-card.pending { background: #FFF8EA; }
+    .summary-card.progress { background: #FFF1E4; }
+    .summary-card.completed { background: #F3F7EF; }
+    .summary-label { display: block; color: var(--muted); font-size: 12px; }
+    .summary-number { display: block; margin-top: 8px; font-family: "Mali", sans-serif; font-size: 32px; font-weight: 700; line-height: 1; }
+    .summary-hint { display: block; margin-top: 8px; color: var(--muted); font-size: 10px; }
+    .summary-note { margin: 16px 3px 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; align-items: end; justify-items: center; padding: 12px; background: rgba(59, 39, 24, .38); }
+    .modal {
+      width: min(100%, 560px); max-height: min(90vh, 780px); overflow-y: auto; padding: 20px;
+      border: 1px solid var(--line); border-radius: 25px 25px 20px 20px; background: var(--card); box-shadow: 0 18px 55px rgba(59,39,24,.24);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .modal-head h2 { margin: 0; font-family: "Mali", sans-serif; font-size: 18px; }
+    .close-button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 13px; background: #FFF8EC; cursor: pointer; font-size: 20px; }
+    .form-grid { display: grid; gap: 12px; }
+    .form-field label { display: block; margin: 0 0 5px 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .form-field input, .form-field textarea, .form-field select {
+      width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px;
+      outline: none; background: #FFFCF6; color: var(--ink);
+    }
+    .form-field textarea { min-height: 80px; resize: vertical; }
+    .form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color: var(--brown); box-shadow: 0 0 0 3px rgba(156,115,75,.12); }
+    .assignee-line { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+    .small-add { align-self: end; min-height: 46px; padding: 0 12px; border: 1px dashed var(--brown); border-radius: 14px; background: #FFF8E9; color: var(--brown); cursor: pointer; font-size: 11px; white-space: nowrap; }
+    .form-actions { display: flex; gap: 9px; margin-top: 5px; }
+    .primary-button, .secondary-button { min-height: 48px; flex: 1; border-radius: 15px; cursor: pointer; font-weight: 600; }
+    .primary-button { border: 1px solid var(--brown); background: var(--bread); }
+    .secondary-button { border: 1px solid var(--line); background: var(--card); color: var(--muted); }
+    .detail-list { display: grid; gap: 9px; }
+    .detail-row { padding: 12px; border: 1px solid var(--line); border-radius: 15px; background: #FFFAF1; }
+    .detail-row strong { display: block; font-size: 13px; }
+    .detail-row span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .settings-help { margin: 0 0 11px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .toast { position: fixed; z-index: 30; right: 16px; bottom: calc(160px + env(safe-area-inset-bottom)); left: 16px; width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 11px 16px; border-radius: 13px; background: var(--ink); color: white; box-shadow: var(--shadow); font-size: 12px; }
+    .hidden { display: none !important; }
+    @media (min-width: 560px) {
+      .modal-backdrop { align-items: center; }
+      .modal { border-radius: 25px; }
+      main { padding: 20px 20px 30px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div><h1>To Do List</h1></div>
+      </div>
+      <div class="sync-row">
+        <span class="sync-state"><span id="syncDot" class="sync-dot"></span><span id="syncText">เก็บงานไว้ในเครื่อง</span></span>
+        <button id="settingsButton" class="settings-button" type="button" aria-label="ตั้งค่าการเชื่อมต่อ">⚙️ ตั้งค่า</button>
+      </div>
+    </header>
+    <main>
+      <section id="homeView">
+        <div class="home-pet-banner">
+          <div class="home-pet-copy"><strong>Happy Paws</strong><small>รายการงานของทีม</small></div>
+          <div class="home-pet-pair" aria-hidden="true"></div>
+        </div>
+        <div class="section-heading"><h2>เลือกผู้รับผิดชอบ</h2></div>
+        <div id="homeOptions" class="home-options"></div>
+        <button id="adminButton" class="admin-entry" type="button">＋ เพิ่มรายชื่อผู้รับผิดชอบ <span class="admin-badge">ADMIN</span></button>
+      </section>
+      <section id="tasksView" class="hidden">
+        <div class="section-heading"><h2 id="tasksHeading">รายการงาน <span aria-hidden="true">🐾</span></h2><span id="taskCount" class="count-label"></span></div>
+        <div id="assigneeFilters" class="filter-strip" aria-label="กรองตามผู้รับผิดชอบ"></div>
+        <div id="taskStickers" class="task-stickers hidden" aria-hidden="true">
+          <span class="task-sticker"></span>
+          <span class="task-sticker"></span>
+          <span class="task-sticker"></span>
+        </div>
+        <div id="taskList" class="task-list"></div>
+      </section>
+      <section id="summaryView" class="hidden">
+        <div class="section-heading"><h2>สรุปผล <span aria-hidden="true">🍞</span></h2></div>
+        <p class="summary-intro">สรุปผลทุกคน หรือเลือกดูรายบุคคลตามปีงบประมาณไทย</p>
+        <div class="fiscal-control summary-filter"><label for="summaryAssignee">ผู้รับผิดชอบ</label><select id="summaryAssignee" aria-label="กรองสรุปตามผู้รับผิดชอบ"></select></div>
+        <div class="fiscal-control"><label for="fiscalYear">ปีงบประมาณ</label><select id="fiscalYear" aria-label="เลือกปีงบประมาณ"></select></div>
+        <div id="summaryGrid" class="summary-grid"></div>
+        <h3 class="section-heading" style="margin-top:18px">สรุปแยกตามไตรมาส</h3>
+        <div id="summaryQuarterGrid" class="quarter-grid"></div>
+        <p class="summary-note">นับงานจากวันครบกำหนด หากไม่ได้กำหนดวันครบกำหนดจะใช้วันที่สร้างงาน<br>Q1 ต.ค.–ธ.ค. · Q2 ม.ค.–มี.ค. · Q3 เม.ย.–มิ.ย. · Q4 ก.ค.–ก.ย.</p>
+      </section>
+    </main>
+  </div>
+  <button id="addTaskButton" class="fab" type="button"><span>＋</span><span>เพิ่มงานใหม่</span></button>
+  <nav class="bottom-nav" aria-label="เมนูหลัก">
+    <button class="nav-button active" data-view="home" type="button" aria-current="page"><span class="nav-icon" aria-hidden="true"></span>หน้าแรก</button>
+    <button class="nav-button" data-view="tasks" type="button"><span class="nav-icon" aria-hidden="true"></span>รายการงาน</button>
+    <button class="nav-button" data-view="summary" type="button"><span class="nav-icon" aria-hidden="true"></span>สรุปผล</button>
+  </nav>
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "mooncat-todolist-v1";
+      const URL_KEY = "mooncat-todolist-script-url";
+      const DEFAULT_ASSIGNEES = ["ICE", "ING"];
+      const DEFAULT_ASSIGNEE_ICONS = { ICE: "cat", ING: "dog" };
+      const STATUSES = ["pending", "in_progress", "completed"];
+      const STATUS_LABELS = { pending: "รอดำเนินการ", in_progress: "อยู่ระหว่างดำเนินการ", completed: "เสร็จสิ้น" };
+      const PRIORITY_LABELS = { high: "สูง", medium: "ปานกลาง", low: "ต่ำ" };
+      const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const todayISO = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      };
+      const makeId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+      let state = loadState();
+      let activeFilter = "all";
+      let summaryFilter = "all";
+      let activeView = "home";
+      let adminPin = "";
+      let toastTimer;
+
+      function loadState() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          const assigneeIcons = { ...DEFAULT_ASSIGNEE_ICONS };
+          if (parsed.assigneeIcons && typeof parsed.assigneeIcons === "object" && !Array.isArray(parsed.assigneeIcons)) {
+            Object.entries(parsed.assigneeIcons).forEach(([name, icon]) => {
+              if (icon === "cat" || icon === "dog") assigneeIcons[name] = icon;
+            });
+          }
+          return {
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+            assignees: Array.isArray(parsed.assignees) ? normalizeAssignees(parsed.assignees) : [...DEFAULT_ASSIGNEES],
+            assigneeIcons,
+            pendingSync: Array.isArray(parsed.pendingSync) ? parsed.pendingSync.filter(isPendingTaskPayload) : [],
+            lastUpdated: parsed.lastUpdated || null
+          };
+        } catch (error) {
+          console.error("Could not read saved tasks:", error);
+          return { tasks: [], assignees: [...DEFAULT_ASSIGNEES], assigneeIcons: { ...DEFAULT_ASSIGNEE_ICONS }, pendingSync: [], lastUpdated: null };
+        }
+      }
+
+      function saveState() {
+        state.lastUpdated = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          console.error("Could not save tasks locally:", error);
+          showToast("บันทึกในเครื่องไม่สำเร็จ พื้นที่จัดเก็บอาจเต็ม");
+        }
+      }
+
+      function normalizeAssignees(names) {
+        return [...new Set(names.filter(name => typeof name === "string" && name.trim()).map(name => name.trim()))];
+      }
+      function getAssigneeNames() { return normalizeAssignees([...DEFAULT_ASSIGNEES, ...state.assignees]); }
+      function isPendingTaskPayload(payload) {
+        if (!payload || typeof payload !== "object") return false;
+        if (payload.action === "upsertTask") return Boolean(payload.task && payload.task.id && payload.task.title);
+        if (payload.action === "deleteTask") return Boolean(payload.id);
+        return false;
+      }
+      function taskSyncKey(payload) {
+        return `task:${payload.action === "upsertTask" ? payload.task.id : payload.id}`;
+      }
+      function enqueueTaskSync(payload) {
+        if (!isPendingTaskPayload(payload)) throw new Error("Invalid task backup request");
+        const key = taskSyncKey(payload);
+        state.pendingSync = state.pendingSync.filter(item => taskSyncKey(item) !== key);
+        state.pendingSync.push(payload);
+        saveState();
+      }
+      function configuredUrl() { return (localStorage.getItem(URL_KEY) || "").trim(); }
+      function getAssigneeIcon(name) {
+        const icon = Object.hasOwn(DEFAULT_ASSIGNEE_ICONS, name) ? DEFAULT_ASSIGNEE_ICONS[name] : state.assigneeIcons?.[name];
+        return icon === "dog" ? "dog" : "cat";
+      }
+      function petEmoji(name) { return getAssigneeIcon(name) === "dog" ? "🐶" : "🐱"; }
+      function applyPetTheme(assignee) {
+        const pet = assignee ? getAssigneeIcon(assignee) : "";
+        document.body.classList.toggle("ice-theme", pet === "cat");
+        document.body.classList.toggle("dog-theme", pet === "dog");
+      }
+      function setSync(message, status = "ok") {
+        $("#syncText").textContent = message;
+        $("#syncDot").className = `sync-dot${status === "pending" ? " pending" : status === "error" ? " error" : ""}`;
+      }
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add("hidden"), 2800);
+      }
+      function dateLabel(dateValue) {
+        if (!dateValue) return "ไม่กำหนดวัน";
+        const date = new Date(`${dateValue}T00:00:00`);
+        return Number.isNaN(date.getTime()) ? "ไม่กำหนดวัน" : date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+      }
+      function daysUntil(dateValue) {
+        if (!dateValue) return null;
+        const target = new Date(`${dateValue}T00:00:00`);
+        const today = new Date(`${todayISO()}T00:00:00`);
+        return Math.round((target - today) / 86400000);
+      }
+      function deadlineClass(task) {
+        if (task.status === "completed") return "done";
+        const days = daysUntil(task.deadline);
+        if (days === null || days >= 7) return "";
+        if (days < 0) return "overdue";
+        return "soon";
+      }
+      function sortTasks(tasks) {
+        return [...tasks].sort((a, b) => {
+          const aDone = a.status === "completed" ? 1 : 0;
+          const bDone = b.status === "completed" ? 1 : 0;
+          if (aDone !== bDone) return aDone - bDone;
+          const ad = a.deadline || "9999-12-31";
+          const bd = b.deadline || "9999-12-31";
+          return ad.localeCompare(bd) || (PRIORITY_ORDER[a.priority] ?? 9) - (PRIORITY_ORDER[b.priority] ?? 9) || String(a.title).localeCompare(String(b.title), "th");
+        });
+      }
+      function render() {
+        renderHome();
+        renderFilters();
+        renderTasks();
+        renderSummary();
+      }
+      function renderHome() {
+        const options = $("#homeOptions");
+        const people = DEFAULT_ASSIGNEES;
+        options.innerHTML = people.map(name => {
+          const icon = getAssigneeIcon(name);
+          return `<button class="home-option" type="button" data-pet="${icon}" data-home-assignee="${escapeHTML(name)}"><span class="home-option-icon ${icon}" role="img" aria-label="${icon === "dog" ? "หมา" : "แมว"}"></span><span class="home-option-copy"><strong>${escapeHTML(name)}</strong><small>ดูรายการงาน</small></span></button>`;
+        }).join("");
+        $$("[data-home-assignee]", options).forEach(button => button.addEventListener("click", () => {
+          activeFilter = button.getAttribute("data-home-assignee");
+          setView("tasks");
+        }));
+      }
+      function renderFilters() {
+        const filters = $("#assigneeFilters");
+        const people = getAssigneeNames();
+        const all = [{ id: "all", name: "ทั้งหมด" }, ...people.map(name => ({ id: name, name }))];
+        if (activeFilter !== "all" && !people.includes(activeFilter)) activeFilter = "all";
+        filters.classList.toggle("hidden", activeFilter !== "all");
+        filters.innerHTML = all.map(item => `<button class="chip${activeFilter === item.id ? " active" : ""}" type="button" data-assignee="${escapeHTML(item.id)}">${escapeHTML(item.name)}</button>`).join("");
+        $$("button", filters).forEach(button => button.addEventListener("click", () => {
+          activeFilter = button.dataset.assignee;
+          renderFilters();
+          renderTasks();
+        }));
+      }
+      function pawIcon(status) {
+        const iconText = status === "completed" ? "✓" : status === "in_progress" ? "↻" : "·";
+        return `<svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="8" ry="6.5" fill="currentColor"/><ellipse cx="7.5" cy="12" rx="3.2" ry="4" fill="currentColor"/><ellipse cx="14.3" cy="8" rx="3.2" ry="4" fill="currentColor"/><ellipse cx="21.4" cy="8" rx="3.2" ry="4" fill="currentColor"/><ellipse cx="27" cy="13" rx="3.2" ry="4" fill="currentColor"/><text x="16" y="24" text-anchor="middle" font-size="8" font-weight="700" fill="#FFFDF9">${iconText}</text></svg>`;
+      }
+      function renderTasks() {
+        let tasks = state.tasks.filter(task => activeFilter === "all" || task.assignee === activeFilter);
+        tasks = sortTasks(tasks);
+        const assignee = activeFilter === "all" ? "" : activeFilter;
+        if (activeView === "tasks") applyPetTheme(assignee);
+        $("#taskStickers").classList.toggle("hidden", !assignee);
+        $("#tasksHeading").innerHTML = activeFilter === "all" ? 'รายการงาน <span aria-hidden="true">🐾</span>' : `${escapeHTML(activeFilter)} · รายการงาน`;
+        $("#taskCount").textContent = `${tasks.length} งาน`;
+        const list = $("#taskList");
+        if (!tasks.length) {
+          list.innerHTML = `<div class="empty-state"><h3>ยังไม่มีงาน</h3><p>กดเพิ่มงานใหม่เพื่อเริ่มต้น</p></div>`;
+          return;
+        }
+        list.innerHTML = tasks.map(task => {
+          const deadlineTone = deadlineClass(task);
+          const delta = daysUntil(task.deadline);
+          const deadlineText = !task.deadline ? "ไม่กำหนดวัน" : delta < 0 && task.status !== "completed" ? `เลยกำหนด ${Math.abs(delta)} วัน` : delta === 0 && task.status !== "completed" ? "ครบกำหนดวันนี้" : `ครบกำหนด ${dateLabel(task.deadline)}`;
+          const description = task.description ? `<p class="task-description">${escapeHTML(task.description)}</p>` : "";
+          const assignee = task.assignee ? `<span class="meta-pill">${petEmoji(task.assignee)} ${escapeHTML(task.assignee)}</span>` : "";
+          return `<article class="task-card" data-task-id="${escapeHTML(task.id)}">
+            <div class="deadline-bar ${deadlineTone}"></div>
+            <div class="task-content">
+              <div class="task-topline">
+                <button class="paw-button" type="button" data-action="status" aria-label="เปลี่ยนสถานะ: ${escapeHTML(STATUS_LABELS[task.status] || STATUS_LABELS.pending)}" title="แตะเพื่อเปลี่ยนสถานะ">${pawIcon(task.status)}</button>
+                <div class="task-title-wrap"><h3 class="task-title${task.status === "completed" ? " completed" : ""}">${escapeHTML(task.title)}</h3>${description}</div>
+                <div class="task-actions"><button type="button" data-action="edit" aria-label="แก้ไขงาน" title="แก้ไข">✎</button><button type="button" data-action="delete" aria-label="ลบงาน" title="ลบ">⋯</button></div>
+              </div>
+              <div class="task-meta"><span class="meta-pill">${escapeHTML(deadlineText)}</span><span class="meta-pill priority-${escapeHTML(task.priority || "medium")}">สำคัญ${escapeHTML(PRIORITY_LABELS[task.priority] || "ปานกลาง")}</span>${assignee}</div>
+            </div>
+          </article>`;
+        }).join("");
+        $$(".task-card", list).forEach(card => {
+          card.addEventListener("click", event => {
+            const button = event.target.closest("[data-action]");
+            if (!button) return;
+            const task = state.tasks.find(item => item.id === card.dataset.taskId);
+            if (!task) return;
+            if (button.dataset.action === "status") cycleStatus(task);
+            if (button.dataset.action === "edit") openTaskModal(task);
+            if (button.dataset.action === "delete") deleteTask(task);
+          });
+        });
+      }
+      function getFiscalYear(date = new Date()) {
+        const year = date.getFullYear() + (date.getMonth() >= 9 ? 1 : 0);
+        return year + 543;
+      }
+      function fiscalYearForTask(task) {
+        const dateText = task.deadline || task.createdAt || todayISO();
+        const date = new Date(`${dateText.slice(0, 10)}T00:00:00`);
+        return getFiscalYear(Number.isNaN(date.getTime()) ? new Date() : date);
+      }
+      function fiscalQuarterForTask(task) {
+        const dateText = task.deadline || task.createdAt || todayISO();
+        const date = new Date(`${dateText.slice(0, 10)}T00:00:00`);
+        const month = Number.isNaN(date.getTime()) ? new Date().getMonth() : date.getMonth();
+        if (month >= 9) return 1;
+        if (month <= 2) return 2;
+        if (month <= 5) return 3;
+        return 4;
+      }
+      function availableFiscalYears(tasks) {
+        return [...new Set([getFiscalYear(), ...tasks.map(fiscalYearForTask)])].sort((a, b) => b - a);
+      }
+      function renderQuarterCards(container, tasks, year, scopeLabel) {
+        const quarterLabels = { 1: "(Oct-Dec)", 2: "(Jan-Mar)", 3: "(Apr-Jun)", 4: "(Jul-Sep)" };
+        container.innerHTML = [1, 2, 3, 4].map(quarter => {
+          const quarterTasks = sortTasks(tasks.filter(task => fiscalQuarterForTask(task) === quarter));
+          const counts = Object.fromEntries(STATUSES.map(status => [status, quarterTasks.filter(task => task.status === status).length]));
+          return `<button type="button" class="quarter-card" data-quarter="${quarter}">
+            <span class="quarter-title"><span class="quarter-name">Q${quarter}</span><span class="quarter-range">${quarterLabels[quarter]}</span></span>
+            <span class="quarter-success-label">Success</span>
+            <span class="quarter-success"><strong>${counts.completed}</strong><span>งาน</span></span>
+            <span class="quarter-ongoing">งานที่กำลังดำเนินการ ${counts.in_progress} งาน</span>
+          </button>`;
+        }).join("");
+        $$(".quarter-card", container).forEach(button => button.addEventListener("click", () => {
+          const quarter = Number(button.dataset.quarter);
+          const quarterTasks = sortTasks(tasks.filter(task => fiscalQuarterForTask(task) === quarter));
+          openDetailsModal(`${scopeLabel} · FY ${year} · Q${quarter}`, quarterTasks);
+        }));
+      }
+      function renderSummary() {
+        const assigneeSelect = $("#summaryAssignee");
+        const previousAssignee = summaryFilter;
+        const people = getAssigneeNames();
+        assigneeSelect.innerHTML = `<option value="all">ทุกคน</option>${people.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("")}`;
+        if (["all", ...people].includes(previousAssignee)) assigneeSelect.value = previousAssignee;
+        summaryFilter = assigneeSelect.value || "all";
+        if (activeView === "summary") applyPetTheme(summaryFilter === "all" ? "" : summaryFilter);
+        if (!assigneeSelect.dataset.bound) {
+          assigneeSelect.addEventListener("change", () => {
+            summaryFilter = assigneeSelect.value;
+            renderSummary();
+          });
+          assigneeSelect.dataset.bound = "true";
+        }
+        const scopedTasks = state.tasks.filter(task => summaryFilter === "all" || task.assignee === summaryFilter);
+        const orderedYears = availableFiscalYears(scopedTasks);
+        const select = $("#fiscalYear");
+        const previous = select.value;
+        select.innerHTML = orderedYears.map(year => `<option value="${year}">${year}</option>`).join("");
+        if (orderedYears.some(year => String(year) === previous)) select.value = previous;
+        if (!select.dataset.bound) {
+          select.addEventListener("change", renderSummary);
+          select.dataset.bound = "true";
+        }
+        const selected = Number(select.value || getFiscalYear());
+        const tasks = scopedTasks.filter(task => fiscalYearForTask(task) === selected);
+        const counts = Object.fromEntries(STATUSES.map(status => [status, tasks.filter(task => task.status === status).length]));
+        const cards = [
+          { key: "all", label: "งานทั้งหมด", count: tasks.length, style: "total", hint: "แตะเพื่อดูรายการทั้งหมด" },
+          { key: "pending", label: STATUS_LABELS.pending, count: counts.pending, style: "pending", hint: "แตะเพื่อดูรายละเอียด" },
+          { key: "in_progress", label: STATUS_LABELS.in_progress, count: counts.in_progress, style: "progress", hint: "แตะเพื่อดูรายละเอียด" },
+          { key: "completed", label: STATUS_LABELS.completed, count: counts.completed, style: "completed", hint: "แตะเพื่อดูรายละเอียด" }
+        ];
+        $("#summaryGrid").innerHTML = cards.map(card => `<button type="button" class="summary-card ${card.style}" data-summary="${card.key}"><span class="summary-label">${card.label}</span><span class="summary-number">${card.count}</span><span class="summary-hint">${card.hint}</span></button>`).join("");
+        $$(".summary-card").forEach(card => card.addEventListener("click", () => {
+          const key = card.dataset.summary;
+          const rows = sortTasks(tasks.filter(task => key === "all" || task.status === key));
+          const scope = summaryFilter === "all" ? "ทุกคน" : summaryFilter;
+          openDetailsModal(`${scope} · ${cards.find(item => item.key === key).label} · ปีงบ ${selected}`, rows);
+        }));
+        const scope = summaryFilter === "all" ? "ทุกคน" : summaryFilter;
+        renderQuarterCards($("#summaryQuarterGrid"), tasks, selected, scope);
+      }
+      function openModal(content) {
+        $("#modalRoot").innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true">${content}</section></div>`;
+        const backdrop = $(".modal-backdrop");
+        backdrop.addEventListener("click", event => { if (event.target === backdrop) closeModal(); });
+        $(".close-button", backdrop)?.addEventListener("click", closeModal);
+        document.addEventListener("keydown", handleEscape, { once: true });
+      }
+      function handleEscape(event) { if (event.key === "Escape") closeModal(); }
+      function closeModal() { $("#modalRoot").innerHTML = ""; }
+      function openTaskModal(task = null) {
+        const isEdit = Boolean(task);
+        const assignees = [...state.assignees];
+        if (task && task.assignee && !assignees.includes(task.assignee)) assignees.push(task.assignee);
+        const defaultAssignee = task ? task.assignee : activeFilter === "all" ? "" : activeFilter;
+        const assigneeOptions = [`<option value=""${defaultAssignee ? "" : " selected"}>ยังไม่ระบุ</option>`, ...assignees.map(name => `<option value="${escapeHTML(name)}"${defaultAssignee === name ? " selected" : ""}>${escapeHTML(name)}</option>`)].join("");
+        openModal(`<div class="modal-head"><h2>${isEdit ? "แก้ไขงาน" : "เพิ่มงานใหม่"} 🐾</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
+          <form id="taskForm" class="form-grid">
+            <div class="form-field"><label for="taskTitle">ชื่องาน *</label><input id="taskTitle" name="title" maxlength="120" required placeholder="วันนี้อยากทำอะไรดี?" value="${escapeHTML(task?.title || "")}"></div>
+            <div class="form-field"><label for="taskDescription">รายละเอียด</label><textarea id="taskDescription" name="description" maxlength="1000" placeholder="จดรายละเอียดเพิ่มเติมไว้ตรงนี้">${escapeHTML(task?.description || "")}</textarea></div>
+            <div class="form-field"><label for="taskDeadline">วันครบกำหนด</label><input id="taskDeadline" name="deadline" type="date" value="${escapeHTML(task?.deadline || "")}"></div>
+            <div class="form-field"><label for="taskPriority">ระดับความสำคัญ</label><select id="taskPriority" name="priority"><option value="high"${task?.priority === "high" ? " selected" : ""}>สูง</option><option value="medium"${!task || task.priority === "medium" ? " selected" : ""}>ปานกลาง</option><option value="low"${task?.priority === "low" ? " selected" : ""}>ต่ำ</option></select></div>
+            <div class="form-field"><label for="taskAssignee">ผู้รับผิดชอบ</label><select id="taskAssignee" name="assignee">${assigneeOptions}</select></div>
+            <div class="form-field"><label for="taskStatus">สถานะ</label><select id="taskStatus" name="status">${STATUSES.map(status => `<option value="${status}"${(task?.status || "pending") === status ? " selected" : ""}>${STATUS_LABELS[status]}</option>`).join("")}</select></div>
+            <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">บันทึกงาน</button></div>
+          </form>`);
+        $("[data-cancel]").addEventListener("click", closeModal);
+        $("#taskForm").addEventListener("submit", event => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          const title = String(form.get("title") || "").trim();
+          if (!title) return;
+          const assignee = String(form.get("assignee") || "");
+          const next = {
+            id: task?.id || makeId(), title, description: String(form.get("description") || "").trim(),
+            deadline: String(form.get("deadline") || ""), priority: String(form.get("priority") || "medium"),
+            assignee, status: String(form.get("status") || "pending"),
+            createdAt: task?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
+          };
+          if (!STATUSES.includes(next.status)) next.status = "pending";
+          if (!["high", "medium", "low"].includes(next.priority)) next.priority = "medium";
+          if (assignee && !state.assignees.includes(assignee)) state.assignees.push(assignee);
+          const index = state.tasks.findIndex(item => item.id === next.id);
+          if (index >= 0) state.tasks[index] = next; else state.tasks.push(next);
+          saveState();
+          render();
+          closeModal();
+          persistRemote({ action: "upsertTask", task: next });
+          showToast(isEdit ? "อัปเดตงานแล้ว ✨" : "เพิ่มงานแล้ว ✨");
+        });
+        $("#taskTitle").focus();
+      }
+      function cycleStatus(task) {
+        const current = STATUSES.indexOf(task.status);
+        task.status = STATUSES[(current + 1 + STATUSES.length) % STATUSES.length];
+        task.updatedAt = new Date().toISOString();
+        saveState();
+        render();
+        persistRemote({ action: "upsertTask", task });
+        showToast(`เปลี่ยนเป็น "${STATUS_LABELS[task.status]}" แล้ว`);
+      }
+      function deleteTask(task) {
+        if (!window.confirm(`ลบงาน "${task.title}" ใช่ไหม?`)) return;
+        state.tasks = state.tasks.filter(item => item.id !== task.id);
+        saveState();
+        render();
+        persistRemote({ action: "deleteTask", id: task.id });
+        showToast("ลบงานแล้ว");
+      }
+      function openDetailsModal(title, tasks) {
+        const rows = tasks.length ? tasks.map(task => `<div class="detail-row"><strong>${escapeHTML(task.title)}</strong><span>${task.assignee ? petEmoji(task.assignee) : "🐾"} ${escapeHTML(task.assignee || "ยังไม่ระบุผู้รับผิดชอบ")} · 📅 ${escapeHTML(dateLabel(task.deadline))}</span></div>`).join("") : `<div class="empty-state"><p>ยังไม่มีงานในหมวดนี้เลย 🌙</p></div>`;
+        openModal(`<div class="modal-head"><h2>${escapeHTML(title)}</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div><div class="detail-list">${rows}</div>`);
+      }
+      let syncPromise = null;
+      function sameTaskData(left, right) {
+        return ["id", "title", "description", "status", "deadline", "priority", "assignee"]
+          .every(key => String(left?.[key] ?? "") === String(right?.[key] ?? ""));
+      }
+      function taskTimestamp(task) {
+        const timestamp = Date.parse(task.updatedAt || task.createdAt || "");
+        return Number.isFinite(timestamp) ? timestamp : 0;
+      }
+      function remoteHasPayload(data, payload) {
+        if (payload.action === "upsertTask") {
+          const task = data.tasks.find(item => String(item.id) === String(payload.task.id));
+          return Boolean(task && sameTaskData(task, payload.task));
+        }
+        if (payload.action === "deleteTask") {
+          return !data.tasks.some(task => String(task.id) === String(payload.id));
+        }
+        if (payload.action === "addAssignee") {
+          return Array.isArray(data.assignees) && data.assignees.includes(payload.name) &&
+            (!payload.icon || data.assigneeIcons?.[payload.name] === payload.icon);
+        }
+        return false;
+      }
+      async function sendRemotePayload(url, payload) {
+        const response = await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          keepalive: true,
+          redirect: "follow"
+        });
+        if (response.type !== "opaque" && !response.ok) throw new Error(`Apps Script returned HTTP ${response.status}`);
+      }
+      async function verifyRemotePayload(url, payload) {
+        let lastError = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt) await new Promise(resolve => setTimeout(resolve, 600));
+          try {
+            const result = await loadRemoteJsonp(url);
+            if (remoteHasPayload(result, payload)) return;
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        throw lastError || new Error("Google Sheets did not confirm the latest task backup");
+      }
+      async function flushPendingSync() {
+        const url = configuredUrl();
+        if (!url) {
+          setSync(state.pendingSync.length ? "เก็บในเครื่อง · รอเชื่อมต่อ Google Sheets" : "เก็บงานไว้ในเครื่อง", state.pendingSync.length ? "pending" : "ok");
+          return false;
+        }
+        if (syncPromise) return syncPromise;
+        syncPromise = (async () => {
+          if (!state.pendingSync.length) {
+            setSync("สำรองใน Google Sheets แล้ว");
+            return true;
+          }
+          setSync(`กำลังสำรอง ${state.pendingSync.length} งาน…`, "pending");
+          while (state.pendingSync.length) {
+            const payload = state.pendingSync[0];
+            try {
+              await sendRemotePayload(url, payload);
+              await verifyRemotePayload(url, payload);
+              state.pendingSync.shift();
+              saveState();
+            } catch (error) {
+              console.error("Automatic task backup failed:", error);
+              setSync("เก็บงานในเครื่องแล้ว · รอสำรองอีกครั้ง", "error");
+              return false;
+            }
+          }
+          setSync("สำรองใน Google Sheets แล้ว");
+          return true;
+        })();
+        try {
+          return await syncPromise;
+        } finally {
+          syncPromise = null;
+        }
+      }
+      async function persistRemote(payload) {
+        const url = configuredUrl();
+        if (payload.action === "addAssignee") {
+          if (!url) { setSync("เก็บงานไว้ในเครื่อง"); return false; }
+          setSync("กำลังสำรองรายชื่อ…", "pending");
+          try {
+            await sendRemotePayload(url, payload);
+            await verifyRemotePayload(url, payload);
+            setSync("สำรองใน Google Sheets แล้ว");
+            return true;
+          } catch (error) {
+            console.error("Remote assignee backup failed:", error);
+            setSync("เก็บงานในเครื่องแล้ว · สำรองรายชื่อไม่สำเร็จ", "error");
+            return false;
+          }
+        }
+        enqueueTaskSync(payload);
+        if (!url) {
+          setSync("เก็บในเครื่อง · รอเชื่อมต่อ Google Sheets", "pending");
+          return false;
+        }
+        return flushPendingSync();
+      }
+      function loadRemoteJsonp(url) {
+        return new Promise((resolve, reject) => {
+          const callback = `__mooncatJsonp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+          const requestUrl = new URL(url);
+          requestUrl.searchParams.set("action", "list");
+          requestUrl.searchParams.set("callback", callback);
+          const script = document.createElement("script");
+          const cleanup = () => {
+            delete window[callback];
+            script.remove();
+            clearTimeout(timeout);
+          };
+          const timeout = setTimeout(() => {
+            cleanup();
+            reject(new Error("Timed out while loading Apps Script data"));
+          }, 15000);
+          window[callback] = data => {
+            cleanup();
+            if (!data || data.ok !== true || !Array.isArray(data.tasks)) {
+              reject(new Error(data?.error || "Invalid task data"));
+              return;
+            }
+            resolve(data);
+          };
+          script.onerror = () => {
+            cleanup();
+            reject(new Error("Could not load Apps Script JSONP response"));
+          };
+          script.src = requestUrl.toString();
+          document.head.appendChild(script);
+        });
+      }
+      let remoteLoadPromise = null;
+      function loadRemote() {
+        const url = configuredUrl();
+        if (!url) return Promise.resolve(false);
+        if (remoteLoadPromise) return remoteLoadPromise;
+        remoteLoadPromise = (async () => {
+        setSync("กำลังโหลดจาก Google Sheets…", "pending");
+        try {
+          const result = await loadRemoteJsonp(url);
+          const pendingDeletes = new Set(state.pendingSync
+            .filter(payload => payload.action === "deleteTask")
+            .map(payload => String(payload.id)));
+          const remoteTasks = result.tasks.filter(task => !pendingDeletes.has(String(task.id)));
+          const remoteById = new Map(remoteTasks.map(task => [String(task.id), task]));
+          const mergedTasks = new Map(remoteTasks.map(task => [String(task.id), task]));
+          const localUploads = [];
+          state.tasks.forEach(task => {
+            const id = String(task.id);
+            if (pendingDeletes.has(id)) return;
+            const remoteTask = remoteById.get(id);
+            if (!remoteTask || taskTimestamp(task) >= taskTimestamp(remoteTask)) {
+              mergedTasks.set(id, task);
+              if (!remoteTask || !sameTaskData(task, remoteTask)) localUploads.push(task);
+            } else {
+              mergedTasks.set(id, remoteTask);
+            }
+          });
+          state.pendingSync = state.pendingSync.filter(payload => {
+            if (payload.action === "deleteTask") return !mergedTasks.has(String(payload.id));
+            const currentTask = mergedTasks.get(String(payload.task.id));
+            return Boolean(currentTask && sameTaskData(payload.task, currentTask));
+          });
+          state.tasks = [...mergedTasks.values()];
+          state.assignees = Array.isArray(result.assignees) ? normalizeAssignees(result.assignees) : [...DEFAULT_ASSIGNEES];
+          state.assigneeIcons = { ...DEFAULT_ASSIGNEE_ICONS, ...state.assigneeIcons };
+          if (result.assigneeIcons && typeof result.assigneeIcons === "object") {
+            Object.entries(result.assigneeIcons).forEach(([name, icon]) => {
+              if (icon === "cat" || icon === "dog") state.assigneeIcons[name] = icon;
+            });
+          }
+          localUploads.forEach(task => enqueueTaskSync({ action: "upsertTask", task }));
+          saveState();
+          render();
+          if (state.pendingSync.length) await flushPendingSync();
+          else setSync("สำรองใน Google Sheets แล้ว");
+        } catch (error) {
+          console.error("Could not load Google Sheets data:", error);
+          setSync("เปิดข้อมูลที่บันทึกไว้ · เชื่อมต่อไม่ได้", "error");
+          showToast("โหลด Google Sheets ไม่สำเร็จ กำลังแสดงข้อมูลงานในเครื่อง");
+        }
+        return state.pendingSync.length === 0;
+        })().finally(() => { remoteLoadPromise = null; });
+        return remoteLoadPromise;
+      }
+      function openSettings() {
+        const currentUrl = configuredUrl();
+        openModal(`<div class="modal-head"><h2>ตั้งค่าการซิงก์ ☁️</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
+          <p class="settings-help">ใส่ URL ของ Google Apps Script Web App เพียงครั้งเดียว งานจะบันทึกในเครื่องก่อนและสำรองขึ้น Google Sheets อัตโนมัติ หากยังไม่เชื่อมต่อ งานจะอยู่ในเครื่องและรอสำรองเมื่อเชื่อมต่อ</p>
+          <form id="settingsForm" class="form-grid"><div class="form-field"><label for="scriptUrl">Web App URL</label><input id="scriptUrl" name="scriptUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHTML(currentUrl)}"></div>
+          <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">บันทึกและเชื่อมต่อ</button></div></form>`);
+        $("[data-cancel]").addEventListener("click", closeModal);
+        $("#settingsForm").addEventListener("submit", event => {
+          event.preventDefault();
+          const value = $("#scriptUrl").value.trim();
+          if (value && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(value)) {
+            showToast("กรุณาใช้ URL Web App ที่ลงท้ายด้วย /exec");
+            return;
+          }
+          if (value) localStorage.setItem(URL_KEY, value);
+          else localStorage.removeItem(URL_KEY);
+          closeModal();
+          if (value) loadRemote(); else setSync("เก็บงานไว้ในเครื่อง");
+        });
+      }
+      function setView(view) {
+        if (view === "home") {
+          activeFilter = "all";
+          applyPetTheme("");
+          renderFilters();
+        }
+        if (view === "summary" && activeView === "tasks") summaryFilter = activeFilter;
+        if (view === "summary" && activeView === "home") summaryFilter = "all";
+        activeView = view;
+        $("#homeView").classList.toggle("hidden", view !== "home");
+        $("#tasksView").classList.toggle("hidden", view !== "tasks");
+        $("#summaryView").classList.toggle("hidden", view !== "summary");
+        $("#addTaskButton").classList.toggle("hidden", view !== "tasks");
+        $$(".nav-button").forEach(button => {
+          const isCurrent = button.dataset.view === view;
+          button.classList.toggle("active", isCurrent);
+          button.setAttribute("aria-current", isCurrent ? "page" : "false");
+        });
+        if (view === "tasks") {
+          renderFilters();
+          renderTasks();
+        }
+        if (view === "summary") renderSummary();
+      }
+      function openAdminLogin() {
+        if (!configuredUrl()) {
+          showToast("กรุณาตั้งค่า Google Sheets ก่อน เพื่อให้ระบบตรวจสิทธิ์ Admin");
+          openSettings();
+          return;
+        }
+        openModal(`<div class="modal-head"><h2>เข้าสู่ระบบ Admin 🔐</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
+          <form id="adminLoginForm" class="form-grid"><div class="form-field"><label for="adminPinInput">รหัส Admin</label><input id="adminPinInput" name="adminPin" type="password" autocomplete="current-password" required></div>
+          <p class="settings-help">รหัสจะถูกตรวจสอบโดย Google Apps Script และจะไม่ถูกบันทึกในเครื่อง</p>
+          <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">เข้าสู่ระบบ</button></div></form>`);
+        $("[data-cancel]").addEventListener("click", closeModal);
+        $("#adminLoginForm").addEventListener("submit", event => {
+          event.preventDefault();
+          adminPin = $("#adminPinInput").value;
+          if (!adminPin) return;
+          closeModal();
+          openAdminPanel();
+        });
+      }
+      function openAdminPanel() {
+        if (!adminPin || !configuredUrl()) {
+          adminPin = "";
+          openAdminLogin();
+          return;
+        }
+        const names = getAssigneeNames();
+        openModal(`<div class="modal-head"><h2>จัดการรายชื่อ <span class="admin-badge">ADMIN</span></h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
+          <p class="settings-help">เพิ่มชื่อผู้รับผิดชอบได้เฉพาะ Admin การบันทึกชื่อจะตรวจรหัสกับ Apps Script ก่อน</p>
+          <div class="admin-list">${names.length ? names.map(name => `<div class="admin-person">${petEmoji(name)} ${escapeHTML(name)}</div>`).join("") : `<p class="settings-help">ยังไม่มีรายชื่อ</p>`}</div>
+          <form id="adminAddForm" class="form-grid"><fieldset class="pet-picker"><legend>เลือกไอคอนหน้าชื่อ</legend><label class="pet-choice"><input type="radio" name="icon" value="cat" checked><span class="home-option-icon cat" aria-hidden="true"></span><span>แมว</span></label><label class="pet-choice"><input type="radio" name="icon" value="dog"><span class="home-option-icon dog" aria-hidden="true"></span><span>หมา</span></label></fieldset><div class="form-field"><label for="newAssignee">ชื่อใหม่</label><input id="newAssignee" name="name" maxlength="60" required placeholder="ระบุชื่อผู้รับผิดชอบ"></div>
+          <div class="form-actions"><button class="secondary-button" type="button" id="adminLogout">ออกจากระบบ</button><button class="primary-button" type="submit">＋ เพิ่มชื่อ</button></div></form>`);
+        $("#adminLogout").addEventListener("click", () => { adminPin = ""; closeModal(); showToast("ออกจากระบบ Admin แล้ว"); });
+        $("#adminAddForm").addEventListener("submit", addAssigneeAsAdmin);
+      }
+      async function addAssigneeAsAdmin(event) {
+        event.preventDefault();
+        const input = $("#newAssignee");
+        const name = input.value.trim();
+        const icon = $("#adminAddForm input[name='icon']:checked")?.value;
+        if (!name || name.length > 60) return;
+        if (icon !== "cat" && icon !== "dog") {
+          showToast("กรุณาเลือกไอคอนหน้าชื่อ");
+          return;
+        }
+        if (state.assignees.includes(name) || DEFAULT_ASSIGNEES.includes(name)) {
+          showToast("มีชื่อนี้ในรายการแล้ว");
+          return;
+        }
+        const added = await persistRemote({ action: "addAssignee", name, icon, adminPin });
+        if (!added) {
+          showToast("ส่งคำขอไม่สำเร็จ ตรวจสอบการเชื่อมต่อ");
+          return;
+        }
+        let confirmed = false;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (attempt) await new Promise(resolve => setTimeout(resolve, 600));
+          try {
+            const result = await loadRemoteJsonp(configuredUrl());
+            if (Array.isArray(result.assignees) && result.assignees.includes(name)) {
+              state.assignees = normalizeAssignees(result.assignees);
+              state.assigneeIcons = { ...state.assigneeIcons, [name]: result.assigneeIcons?.[name] === "dog" ? "dog" : icon };
+              saveState();
+              render();
+              confirmed = true;
+              break;
+            }
+          } catch (error) {
+            console.error("Could not verify admin action:", error);
+          }
+        }
+        if (!confirmed) {
+          setSync("ตรวจสอบสิทธิ์ Admin ไม่ผ่าน", "error");
+          showToast("เพิ่มชื่อไม่สำเร็จ ตรวจสอบรหัส Admin และลองอีกครั้ง");
+          return;
+        }
+        showToast(`เพิ่ม ${name} แล้ว`);
+        openAdminPanel();
+      }
+      $("#addTaskButton").addEventListener("click", () => openTaskModal());
+      $("#settingsButton").addEventListener("click", openSettings);
+      $("#adminButton").addEventListener("click", openAdminLogin);
+      $$(".nav-button").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
+      window.addEventListener("online", () => { if (configuredUrl()) loadRemote(); });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && configuredUrl()) loadRemote();
+      });
+      render();
+      setView("home");
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(error => console.error("Service worker registration failed:", error)));
+      }
+      if (configuredUrl()) loadRemote();
+    })();
+  </script>
+</body>
+</html>
