@@ -400,6 +400,7 @@
       "use strict";
       const STORAGE_KEY = "mooncat-todolist-v1";
       const URL_KEY = "mooncat-todolist-script-url";
+      const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyLWJfMoeeaCN6GTvLVxC3zvSdtyV8cckMlKfdJuzAYfNIigxXsmrhAs1UuczL0gtB0Yg/exec";
       const DEFAULT_ASSIGNEES = ["ICE", "ING"];
       const DEFAULT_ASSIGNEE_ICONS = { ICE: "cat", ING: "dog" };
       const PROFILE_ICONS = { cat: "แมว", dog: "หมา", pair: "หมาแมว" };
@@ -476,7 +477,7 @@
         state.pendingSync.push(payload);
         saveState();
       }
-      function configuredUrl() { return (localStorage.getItem(URL_KEY) || "").trim(); }
+      function configuredUrl() { return (localStorage.getItem(URL_KEY) ?? DEFAULT_SCRIPT_URL).trim(); }
       function getAssigneeIcon(name) {
         const icon = state.assigneeProfiles?.[name]?.icon || state.assigneeIcons?.[name] || DEFAULT_ASSIGNEE_ICONS[name];
         return Object.hasOwn(PROFILE_ICONS, icon) ? icon : "cat";
@@ -966,9 +967,9 @@
       function openSettings() {
         const currentUrl = configuredUrl();
         openModal(`<div class="modal-head"><h2>ตั้งค่าการซิงก์ ☁️</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
-          <p class="settings-help">ใส่ URL ของ Google Apps Script Web App เพียงครั้งเดียว งานจะบันทึกในเครื่องก่อนและสำรองขึ้น Google Sheets อัตโนมัติ หากยังไม่เชื่อมต่อ งานจะอยู่ในเครื่องและรอสำรองเมื่อเชื่อมต่อ</p>
+          <p class="settings-help">แอปใช้ Google Sheets ที่ตั้งไว้ให้โดยอัตโนมัติ เปลี่ยน URL ได้ที่นี่ หรือล้างช่องแล้วบันทึกเพื่อเก็บงานในเครื่อง</p>
           <form id="settingsForm" class="form-grid"><div class="form-field"><label for="scriptUrl">Web App URL</label><input id="scriptUrl" name="scriptUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" value="${escapeHTML(currentUrl)}"></div>
-          <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">บันทึกและเชื่อมต่อ</button></div></form>`);
+          <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">บันทึกการตั้งค่า</button></div></form>`);
         $("[data-cancel]").addEventListener("click", closeModal);
         $("#settingsForm").addEventListener("submit", event => {
           event.preventDefault();
@@ -977,8 +978,7 @@
             showToast("กรุณาใช้ URL Web App ที่ลงท้ายด้วย /exec");
             return;
           }
-          if (value) localStorage.setItem(URL_KEY, value);
-          else localStorage.removeItem(URL_KEY);
+          localStorage.setItem(URL_KEY, value);
           closeModal();
           if (value) loadRemote(); else setSync("เก็บงานไว้ในเครื่อง");
         });
