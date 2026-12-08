@@ -1,14 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "mooncat-todolist-v14";
+const CACHE_NAME = "mooncat-todolist-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-192.svg",
-  "./icon-512.svg",
   "./happy-paws-stickers.jpg",
   "./ice-cat-stickers.jpg",
   "./ing-dog-stickers.jpg"

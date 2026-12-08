@@ -1,16 +1,18 @@
 const SHEET_TASKS = "Tasks";
 const SHEET_ASSIGNEES = "Assignees";
 const TASK_HEADERS = ["id", "title", "description", "status", "deadline", "priority", "assignee", "createdAt", "updatedAt"];
-const ASSIGNEE_HEADERS = ["name", "icon"];
+const ASSIGNEE_HEADERS = ["name", "icon", "displayName", "theme"];
 const DEFAULT_ASSIGNEES = ["ICE", "ING"];
 const DEFAULT_ASSIGNEE_ICONS = { ICE: "cat", ING: "dog" };
+const ASSIGNEE_ICONS = ["cat", "dog", "pair"];
+const ASSIGNEE_THEMES = ["pink", "lavender", "mint", "blue", "peach"];
 
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || "list";
   try {
     if (action !== "list") throw new Error("Unsupported action");
     const data = listData_();
-    return output_({ ok: true, tasks: data.tasks, assignees: data.assignees, assigneeIcons: data.assigneeIcons }, e && e.parameter && e.parameter.callback);
+    return output_({ ok: true, ...data }, e && e.parameter && e.parameter.callback);
   } catch (error) {
     return output_({ ok: false, error: error.message || String(error) }, e && e.parameter && e.parameter.callback);
   }
@@ -36,9 +38,9 @@ function handleRequest_(request) {
   if (!request || typeof request.action !== "string") throw new Error("Missing action");
   if (request.action === "upsertTask") return upsertTask_(request.task);
   if (request.action === "deleteTask") return deleteTask_(request.id);
-  if (request.action === "addAssignee") {
+  if (request.action === "addAssignee" || request.action === "editAssignee") {
     authorizeAdmin_(request.adminPin);
-    return addAssignee_(request.name, request.icon);
+    return saveAssignee_(request);
   }
   throw new Error("Unsupported action");
 }
@@ -61,18 +63,20 @@ function listData_() {
   }));
   const assigneeRows = readRows_(assigneeSheet, ASSIGNEE_HEADERS);
   const assignees = [];
-  const assigneeIcons = {};
+  const assigneeProfiles = Object.create(null);
   assigneeRows.forEach(row => {
-    const name = row.name.trim();
-    if (!name) return;
-    if (assignees.indexOf(name) === -1) assignees.push(name);
-    const icon = row.icon === "dog" || row.icon === "cat" ? row.icon : DEFAULT_ASSIGNEE_ICONS[name];
-    if (icon) assigneeIcons[name] = icon;
+    const key = row.name.trim();
+    if (!key || assigneeProfiles[key]) return;
+    assignees.push(key);
+    const icon = ASSIGNEE_ICONS.includes(row.icon) ? row.icon : DEFAULT_ASSIGNEE_ICONS[key] || "cat";
+    assigneeProfiles[key] = {
+      name: row.displayName.trim() || key,
+      icon: icon,
+      theme: ASSIGNEE_THEMES.includes(row.theme) ? row.theme : defaultAssigneeTheme_(key, icon)
+    };
   });
-  DEFAULT_ASSIGNEES.forEach(name => {
-    if (!assigneeIcons[name]) assigneeIcons[name] = DEFAULT_ASSIGNEE_ICONS[name];
-  });
-  return { tasks: tasks, assignees: assignees, assigneeIcons: assigneeIcons };
+  const assigneeIcons = Object.fromEntries(assignees.map(key => [key, assigneeProfiles[key].icon]));
+  return { tasks: tasks, assignees: assignees, assigneeIcons: assigneeIcons, assigneeProfiles: assigneeProfiles };
 }
 
 function upsertTask_(task) {
@@ -110,15 +114,35 @@ function deleteTask_(id) {
   return { id: String(id), deleted: false };
 }
 
-function addAssignee_(name, icon) {
-  const normalized = String(name || "").trim();
-  const normalizedIcon = String(icon || "cat");
-  if (!normalized || normalized.length > 60) throw new Error("Assignee name must contain 1 to 60 characters");
-  if (normalizedIcon !== "cat" && normalizedIcon !== "dog") throw new Error("Assignee icon must be cat or dog");
+function defaultAssigneeTheme_(key, icon) {
+  if (key === "ICE") return "pink";
+  if (key === "ING") return "lavender";
+  return icon === "dog" ? "lavender" : "pink";
+}
+
+function saveAssignee_(request) {
+  const name = String(request.name || "").trim();
+  const editing = request.action === "editAssignee";
+  const key = editing ? String(request.key || "") : name;
+  const icon = String(request.icon || "cat");
+  const theme = String(request.theme || defaultAssigneeTheme_(key, icon));
+  if (!name || name.length > 60 || name[0] === "=" || name === "all") throw new Error("Invalid assignee name");
+  if (!ASSIGNEE_ICONS.includes(icon) || !ASSIGNEE_THEMES.includes(theme)) throw new Error("Invalid assignee appearance");
   const sheet = getOrCreateSheet_(getSpreadsheet_(), SHEET_ASSIGNEES, ASSIGNEE_HEADERS);
-  const names = readRows_(sheet, ASSIGNEE_HEADERS).map(row => row.name.trim());
-  if (names.indexOf(normalized) === -1) sheet.appendRow([normalized, normalizedIcon]);
-  return { name: normalized, icon: normalizedIcon };
+  ensureDefaultAssignees_(sheet);
+  const rows = readRows_(sheet, ASSIGNEE_HEADERS);
+  const index = rows.findIndex(row => row.name.trim() === key);
+  if (rows.some((row, i) => i !== index && (row.name.trim() === name || row.displayName.trim() === name))) {
+    throw new Error("Assignee name already exists");
+  }
+  if (editing) {
+    // Keep the original name column as the reference stored in existing tasks.
+    if (index < 0) throw new Error("Assignee does not exist");
+    sheet.getRange(index + 2, 2, 1, 3).setValues([[icon, name, theme]]);
+  } else if (index < 0) {
+    sheet.appendRow([key, icon, name, theme]);
+  }
+  return { key: key, name: name, icon: icon, theme: theme };
 }
 
 function authorizeAdmin_(providedPin) {
@@ -160,8 +184,12 @@ function getOrCreateSheet_(spreadsheet, name, headers) {
   } else {
     const existingWidth = Math.max(1, sheet.getLastColumn());
     const existing = sheet.getRange(1, 1, 1, existingWidth).getValues()[0].map(String);
-    if (name === SHEET_ASSIGNEES && existing.length === 1 && existing[0] === "name" && headers.length === 2 && headers[1] === "icon") {
-      sheet.getRange(1, 2).setValue("icon");
+    const currentHeaders = existing.slice(0, headers.length);
+    while (currentHeaders.length && !currentHeaders[currentHeaders.length - 1]) currentHeaders.pop();
+    if (name === SHEET_ASSIGNEES && currentHeaders.length > 0 && currentHeaders.length < headers.length &&
+        currentHeaders.every((header, index) => header === headers[index])) {
+      sheet.getRange(1, currentHeaders.length + 1, 1, headers.length - currentHeaders.length)
+        .setValues([headers.slice(currentHeaders.length)]);
       return sheet;
     }
     if (headers.some((header, index) => existing[index] !== header)) {

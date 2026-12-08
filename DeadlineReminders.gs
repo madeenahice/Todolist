@@ -48,6 +48,9 @@ function sendDeadlineReminders() {
   }).sort((a, b) => a.days - b.days);
   if (!reminders.length) return;
 
+  const assigneeSheet = spreadsheet.getSheetByName(SHEET_ASSIGNEES);
+  const assigneeNames = new Map((assigneeSheet ? readRows_(assigneeSheet, ASSIGNEE_HEADERS) : [])
+    .map(row => [row.name, row.displayName || row.name]));
   const { token, to } = deadlineReminderLineConfig_();
   const heading = "🔔 งานที่ใกล้ครบกำหนด";
   const messages = [];
@@ -55,7 +58,7 @@ function sendDeadlineReminders() {
   reminders.forEach(({ days, title, assignee }) => {
     const due = days === 0 ? "ครบกำหนดวันนี้" : "เหลือ " + days + " วัน";
     const task = Array.from(String(title).replace(/\s+/g, " ")).slice(0, 180).join("");
-    const owner = Array.from(String(assignee || "ยังไม่ระบุผู้รับผิดชอบ")).slice(0, 60).join("");
+    const owner = Array.from(String(assigneeNames.get(assignee) || assignee || "ยังไม่ระบุผู้รับผิดชอบ")).slice(0, 60).join("");
     const line = "\n• " + task + " (" + owner + ") · " + due;
     if (message.length + line.length > 4000) {
       messages.push({ type: "text", text: message });

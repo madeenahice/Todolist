@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="To Do List">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="icon" href="./icon-192.svg" type="image/svg+xml">
+  <link rel="icon" href="./icon-192.png" type="image/png" sizes="192x192">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -43,40 +43,43 @@
       -webkit-font-smoothing: antialiased;
     }
     body.ice-theme {
-      --paper: #FFF5F7;
-      --card: #FFFBFC;
-      --line: #EDCBD6;
-      --brown: #8C465F;
-      --bread: #F6CAD9;
-      --pet-tint: #FBE1E9;
-      --pet-dots: #EFD9E2;
       --pet-sheet: url("./ice-cat-stickers.jpg");
       --pet-sheet-size: 380% 481%;
       --pet-face: 9.9% 6.7%;
     }
     body.dog-theme {
-      --paper: #F7F1FC;
-      --card: #FDFBFF;
-      --line: #D9C7ED;
-      --brown: #69488C;
-      --bread: #DAC3F3;
-      --pet-tint: #ECE0F8;
-      --pet-dots: #E6D8F3;
       --pet-sheet: url("./ing-dog-stickers.jpg");
       --pet-sheet-size: 374% 470%;
       --pet-face: 7.4% 4.2%;
     }
-    body:is(.ice-theme, .dog-theme) {
+    body.pair-theme {
+      --pet-sheet: url("./happy-paws-stickers.jpg");
+      --pet-sheet-size: 377% 480%;
+      --pet-face: 9.7% 6.7%;
+    }
+    [data-theme="pink"] { --profile-paper: #FFF5F7; --profile-tint: #FBE1E9; --profile-line: #EDCBD6; --profile-ink: #8C465F; }
+    [data-theme="lavender"] { --profile-paper: #F7F1FC; --profile-tint: #ECE0F8; --profile-line: #D9C7ED; --profile-ink: #69488C; }
+    [data-theme="mint"] { --profile-paper: #F1FAF5; --profile-tint: #DAF1E3; --profile-line: #BDDCC9; --profile-ink: #345E4B; }
+    [data-theme="blue"] { --profile-paper: #F0F8FC; --profile-tint: #DCEEF8; --profile-line: #BEDBE9; --profile-ink: #345C79; }
+    [data-theme="peach"] { --profile-paper: #FFF6EF; --profile-tint: #FDE5D5; --profile-line: #EBCBB7; --profile-ink: #804C36; }
+    body[data-theme] {
+      --paper: var(--profile-paper);
+      --card: #FFFDFE;
+      --line: var(--profile-line);
+      --brown: var(--profile-ink);
+      --bread: var(--profile-tint);
+      --pet-tint: var(--profile-tint);
+      --pet-dots: var(--profile-line);
       --ink: #25283D;
       --muted: #536078;
       background-image: radial-gradient(var(--pet-dots) 1px, transparent 1px);
     }
-    body:is(.ice-theme, .dog-theme) .topbar,
-    body:is(.ice-theme, .dog-theme) .bottom-nav {
+    body[data-theme] .topbar,
+    body[data-theme] .bottom-nav {
       background: var(--paper);
       border-color: var(--line);
     }
-    body:is(.ice-theme, .dog-theme) :is(.paw-button, .nav-button.active, .summary-card.total, .fiscal-control select) {
+    body[data-theme] :is(.paw-button, .nav-button.active, .summary-card.total, .fiscal-control select) {
       background: var(--pet-tint);
       color: var(--brown);
     }
@@ -125,6 +128,8 @@
     .ice-theme .task-sticker:nth-child(3) { background-position: 90.3% 93.5%; }
     .dog-theme .task-sticker:nth-child(2) { background-position: 50% 4.2%; }
     .dog-theme .task-sticker:nth-child(3) { background-position: 50% 34.8%; }
+    .pair-theme .task-sticker:nth-child(2) { background-position: 50% 6.7%; }
+    .pair-theme .task-sticker:nth-child(3) { background-position: 90.5% 93.5%; }
     .count-label { color: var(--muted); font-size: 12px; }
     .filter-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 12px; scrollbar-width: none; }
     .filter-strip::-webkit-scrollbar { display: none; }
@@ -234,28 +239,36 @@
       border: 2px solid #25283D; border-radius: 20px; background: var(--card);
       box-shadow: 0 3px 0 #25283D; text-align: center; cursor: pointer;
     }
-    .home-option[data-pet="cat"] { background: #FBE1E9; }
-    .home-option[data-pet="dog"] { background: #ECE0F8; }
+    .home-option { background: var(--profile-tint, var(--card)); }
     .home-option:active { transform: translateY(2px); }
     .home-option-icon {
       width: 80px; height: 80px; flex: 0 0 80px; display: block;
       border-radius: 20%; background-image: url("./happy-paws-stickers.jpg");
       background-repeat: no-repeat; background-size: 377% 480%;
     }
-    .home-option-icon.cat { background-position: 90.5% 6.7%; }
-    .home-option-icon.dog { background-position: 9.7% 93.5%; }
+    .home-option-icon.cat { background: url("./ice-cat-stickers.jpg") no-repeat 9.9% 6.7% / 380% 481%; }
+    .home-option-icon.dog { background: url("./ing-dog-stickers.jpg") no-repeat 7.4% 4.2% / 374% 470%; }
+    .home-option-icon.pair { background-position: 9.7% 6.7%; }
     .home-option-copy { min-width: 0; }
     .home-option-copy strong { display: block; font-size: 18px; }
     .home-option-copy small { display: block; margin-top: 3px; font-size: 12px; }
     .admin-entry { width: 100%; min-height: 46px; margin-top: 16px; border: 1px dashed var(--brown); border-radius: 15px; background: rgba(255,253,249,.8); color: var(--brown); cursor: pointer; font-size: 12px; }
     .admin-badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 99px; background: #FFF1D1; font-size: 9px; }
     .admin-list { display: grid; gap: 7px; margin: 5px 0; }
-    .admin-person { padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: #FFFAF1; font-size: 12px; }
-    .pet-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+    .admin-person { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--profile-tint); font-size: 12px; }
+    .admin-person .home-option-icon { width: 32px; height: 32px; flex-basis: 32px; }
+    .admin-person strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .admin-person button { padding: 6px 9px; border: 1px solid var(--profile-line); border-radius: 8px; background: var(--card); cursor: pointer; }
+    .pet-picker { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
     .pet-picker legend { grid-column: 1 / -1; margin: 0 0 5px 2px; color: var(--muted); font-size: 11px; }
-    .pet-choice { display: flex; align-items: center; gap: 7px; min-height: 60px; padding: 7px; border: 1px solid var(--line); border-radius: 15px; background: #FFFCF6; cursor: pointer; font-size: 12px; }
-    .pet-choice input { width: 18px; min-height: 18px; flex: 0 0 18px; margin: 0; accent-color: var(--brown); }
-    .pet-choice .home-option-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
+    .pet-choice { position: relative; display: grid; justify-items: center; gap: 5px; min-width: 0; padding: 7px 4px; border: 1px solid var(--line); border-radius: 15px; background: #FFFCF6; cursor: pointer; font-size: 12px; }
+    .pet-choice input { position: absolute; top: 6px; left: 6px; margin: 0; accent-color: var(--brown); }
+    .pet-choice:has(input:checked) { border-color: var(--brown); background: var(--paper); }
+    .pet-choice .home-option-icon { width: 42px; height: 42px; border-radius: 12px; }
+    .pet-picker, .theme-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .theme-picker { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+    .theme-picker legend { margin-bottom: 5px; font-size: 11px; color: var(--muted); }
+    .theme-choice { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 7px 4px; border: 1px solid var(--profile-line); border-radius: 10px; background: var(--profile-tint); font-size: 11px; cursor: pointer; }
     .summary-intro { margin: 2px 2px 15px; color: var(--muted); font-size: 12px; }
     .quarter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .quarter-card {
@@ -389,6 +402,8 @@
       const URL_KEY = "mooncat-todolist-script-url";
       const DEFAULT_ASSIGNEES = ["ICE", "ING"];
       const DEFAULT_ASSIGNEE_ICONS = { ICE: "cat", ING: "dog" };
+      const PROFILE_ICONS = { cat: "แมว", dog: "หมา", pair: "หมาแมว" };
+      const PROFILE_THEMES = { pink: "ชมพูอ่อน", lavender: "ม่วงอ่อน", mint: "เขียวมิ้นต์", blue: "ฟ้าอ่อน", peach: "พีช" };
       const STATUSES = ["pending", "in_progress", "completed"];
       const STATUS_LABELS = { pending: "รอดำเนินการ", in_progress: "อยู่ระหว่างดำเนินการ", completed: "เสร็จสิ้น" };
       const PRIORITY_LABELS = { high: "สูง", medium: "ปานกลาง", low: "ต่ำ" };
@@ -414,13 +429,14 @@
           const assigneeIcons = { ...DEFAULT_ASSIGNEE_ICONS };
           if (parsed.assigneeIcons && typeof parsed.assigneeIcons === "object" && !Array.isArray(parsed.assigneeIcons)) {
             Object.entries(parsed.assigneeIcons).forEach(([name, icon]) => {
-              if (icon === "cat" || icon === "dog") assigneeIcons[name] = icon;
+              if (Object.hasOwn(PROFILE_ICONS, icon)) assigneeIcons[name] = icon;
             });
           }
           return {
             tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
             assignees: Array.isArray(parsed.assignees) ? normalizeAssignees(parsed.assignees) : [...DEFAULT_ASSIGNEES],
             assigneeIcons,
+            assigneeProfiles: parsed.assigneeProfiles || {},
             pendingSync: Array.isArray(parsed.pendingSync) ? parsed.pendingSync.filter(isPendingTaskPayload) : [],
             lastUpdated: parsed.lastUpdated || null
           };
@@ -462,14 +478,26 @@
       }
       function configuredUrl() { return (localStorage.getItem(URL_KEY) || "").trim(); }
       function getAssigneeIcon(name) {
-        const icon = Object.hasOwn(DEFAULT_ASSIGNEE_ICONS, name) ? DEFAULT_ASSIGNEE_ICONS[name] : state.assigneeIcons?.[name];
-        return icon === "dog" ? "dog" : "cat";
+        const icon = state.assigneeProfiles?.[name]?.icon || state.assigneeIcons?.[name] || DEFAULT_ASSIGNEE_ICONS[name];
+        return Object.hasOwn(PROFILE_ICONS, icon) ? icon : "cat";
       }
-      function petEmoji(name) { return getAssigneeIcon(name) === "dog" ? "🐶" : "🐱"; }
+      function getAssigneeLabel(key) {
+        const name = state.assigneeProfiles?.[key]?.name;
+        return typeof name === "string" && name ? name : key;
+      }
+      function getAssigneeTheme(key) {
+        const theme = state.assigneeProfiles?.[key]?.theme;
+        if (Object.hasOwn(PROFILE_THEMES, theme)) return theme;
+        return key === "ING" || (key !== "ICE" && getAssigneeIcon(key) === "dog") ? "lavender" : "pink";
+      }
+      function petEmoji(name) { return { cat: "🐱", dog: "🐶", pair: "🐶🐱" }[getAssigneeIcon(name)]; }
       function applyPetTheme(assignee) {
         const pet = assignee ? getAssigneeIcon(assignee) : "";
         document.body.classList.toggle("ice-theme", pet === "cat");
         document.body.classList.toggle("dog-theme", pet === "dog");
+        document.body.classList.toggle("pair-theme", pet === "pair");
+        if (assignee) document.body.dataset.theme = getAssigneeTheme(assignee);
+        else delete document.body.dataset.theme;
       }
       function setSync(message, status = "ok") {
         $("#syncText").textContent = message;
@@ -518,10 +546,10 @@
       }
       function renderHome() {
         const options = $("#homeOptions");
-        const people = DEFAULT_ASSIGNEES;
+        const people = getAssigneeNames();
         options.innerHTML = people.map(name => {
           const icon = getAssigneeIcon(name);
-          return `<button class="home-option" type="button" data-pet="${icon}" data-home-assignee="${escapeHTML(name)}"><span class="home-option-icon ${icon}" role="img" aria-label="${icon === "dog" ? "หมา" : "แมว"}"></span><span class="home-option-copy"><strong>${escapeHTML(name)}</strong><small>ดูรายการงาน</small></span></button>`;
+          return `<button class="home-option" type="button" data-pet="${icon}" data-theme="${getAssigneeTheme(name)}" data-home-assignee="${escapeHTML(name)}"><span class="home-option-icon ${icon}" role="img" aria-label="${PROFILE_ICONS[icon]}"></span><span class="home-option-copy"><strong>${escapeHTML(getAssigneeLabel(name))}</strong><small>ดูรายการงาน</small></span></button>`;
         }).join("");
         $$("[data-home-assignee]", options).forEach(button => button.addEventListener("click", () => {
           activeFilter = button.getAttribute("data-home-assignee");
@@ -531,7 +559,7 @@
       function renderFilters() {
         const filters = $("#assigneeFilters");
         const people = getAssigneeNames();
-        const all = [{ id: "all", name: "ทั้งหมด" }, ...people.map(name => ({ id: name, name }))];
+        const all = [{ id: "all", name: "ทั้งหมด" }, ...people.map(name => ({ id: name, name: getAssigneeLabel(name) }))];
         if (activeFilter !== "all" && !people.includes(activeFilter)) activeFilter = "all";
         filters.classList.toggle("hidden", activeFilter !== "all");
         filters.innerHTML = all.map(item => `<button class="chip${activeFilter === item.id ? " active" : ""}" type="button" data-assignee="${escapeHTML(item.id)}">${escapeHTML(item.name)}</button>`).join("");
@@ -551,7 +579,7 @@
         const assignee = activeFilter === "all" ? "" : activeFilter;
         if (activeView === "tasks") applyPetTheme(assignee);
         $("#taskStickers").classList.toggle("hidden", !assignee);
-        $("#tasksHeading").innerHTML = activeFilter === "all" ? 'รายการงาน <span aria-hidden="true">🐾</span>' : `${escapeHTML(activeFilter)} · รายการงาน`;
+        $("#tasksHeading").innerHTML = activeFilter === "all" ? 'รายการงาน <span aria-hidden="true">🐾</span>' : `${escapeHTML(getAssigneeLabel(activeFilter))} · รายการงาน`;
         $("#taskCount").textContent = `${tasks.length} งาน`;
         const list = $("#taskList");
         if (!tasks.length) {
@@ -563,7 +591,7 @@
           const delta = daysUntil(task.deadline);
           const deadlineText = !task.deadline ? "ไม่กำหนดวัน" : delta < 0 && task.status !== "completed" ? `เลยกำหนด ${Math.abs(delta)} วัน` : delta === 0 && task.status !== "completed" ? "ครบกำหนดวันนี้" : `ครบกำหนด ${dateLabel(task.deadline)}`;
           const description = task.description ? `<p class="task-description">${escapeHTML(task.description)}</p>` : "";
-          const assignee = task.assignee ? `<span class="meta-pill">${petEmoji(task.assignee)} ${escapeHTML(task.assignee)}</span>` : "";
+          const assignee = task.assignee ? `<span class="meta-pill">${petEmoji(task.assignee)} ${escapeHTML(getAssigneeLabel(task.assignee))}</span>` : "";
           return `<article class="task-card" data-task-id="${escapeHTML(task.id)}">
             <div class="deadline-bar ${deadlineTone}"></div>
             <div class="task-content">
@@ -631,7 +659,7 @@
         const assigneeSelect = $("#summaryAssignee");
         const previousAssignee = summaryFilter;
         const people = getAssigneeNames();
-        assigneeSelect.innerHTML = `<option value="all">ทุกคน</option>${people.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("")}`;
+        assigneeSelect.innerHTML = `<option value="all">ทุกคน</option>${people.map(name => `<option value="${escapeHTML(name)}">${escapeHTML(getAssigneeLabel(name))}</option>`).join("")}`;
         if (["all", ...people].includes(previousAssignee)) assigneeSelect.value = previousAssignee;
         summaryFilter = assigneeSelect.value || "all";
         if (activeView === "summary") applyPetTheme(summaryFilter === "all" ? "" : summaryFilter);
@@ -665,10 +693,10 @@
         $$(".summary-card").forEach(card => card.addEventListener("click", () => {
           const key = card.dataset.summary;
           const rows = sortTasks(tasks.filter(task => key === "all" || task.status === key));
-          const scope = summaryFilter === "all" ? "ทุกคน" : summaryFilter;
+          const scope = summaryFilter === "all" ? "ทุกคน" : getAssigneeLabel(summaryFilter);
           openDetailsModal(`${scope} · ${cards.find(item => item.key === key).label} · ปีงบ ${selected}`, rows);
         }));
-        const scope = summaryFilter === "all" ? "ทุกคน" : summaryFilter;
+        const scope = summaryFilter === "all" ? "ทุกคน" : getAssigneeLabel(summaryFilter);
         renderQuarterCards($("#summaryQuarterGrid"), tasks, selected, scope);
       }
       function openModal(content) {
@@ -682,10 +710,10 @@
       function closeModal() { $("#modalRoot").innerHTML = ""; }
       function openTaskModal(task = null) {
         const isEdit = Boolean(task);
-        const assignees = [...state.assignees];
+        const assignees = getAssigneeNames();
         if (task && task.assignee && !assignees.includes(task.assignee)) assignees.push(task.assignee);
         const defaultAssignee = task ? task.assignee : activeFilter === "all" ? "" : activeFilter;
-        const assigneeOptions = [`<option value=""${defaultAssignee ? "" : " selected"}>ยังไม่ระบุ</option>`, ...assignees.map(name => `<option value="${escapeHTML(name)}"${defaultAssignee === name ? " selected" : ""}>${escapeHTML(name)}</option>`)].join("");
+        const assigneeOptions = [`<option value=""${defaultAssignee ? "" : " selected"}>ยังไม่ระบุ</option>`, ...assignees.map(name => `<option value="${escapeHTML(name)}"${defaultAssignee === name ? " selected" : ""}>${escapeHTML(getAssigneeLabel(name))}</option>`)].join("");
         openModal(`<div class="modal-head"><h2>${isEdit ? "แก้ไขงาน" : "เพิ่มงานใหม่"} 🐾</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
           <form id="taskForm" class="form-grid">
             <div class="form-field"><label for="taskTitle">ชื่องาน *</label><input id="taskTitle" name="title" maxlength="120" required placeholder="วันนี้อยากทำอะไรดี?" value="${escapeHTML(task?.title || "")}"></div>
@@ -740,7 +768,7 @@
         showToast("ลบงานแล้ว");
       }
       function openDetailsModal(title, tasks) {
-        const rows = tasks.length ? tasks.map(task => `<div class="detail-row"><strong>${escapeHTML(task.title)}</strong><span>${task.assignee ? petEmoji(task.assignee) : "🐾"} ${escapeHTML(task.assignee || "ยังไม่ระบุผู้รับผิดชอบ")} · 📅 ${escapeHTML(dateLabel(task.deadline))}</span></div>`).join("") : `<div class="empty-state"><p>ยังไม่มีงานในหมวดนี้เลย 🌙</p></div>`;
+        const rows = tasks.length ? tasks.map(task => `<div class="detail-row"><strong>${escapeHTML(task.title)}</strong><span>${task.assignee ? petEmoji(task.assignee) : "🐾"} ${escapeHTML(getAssigneeLabel(task.assignee) || "ยังไม่ระบุผู้รับผิดชอบ")} · 📅 ${escapeHTML(dateLabel(task.deadline))}</span></div>`).join("") : `<div class="empty-state"><p>ยังไม่มีงานในหมวดนี้เลย 🌙</p></div>`;
         openModal(`<div class="modal-head"><h2>${escapeHTML(title)}</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div><div class="detail-list">${rows}</div>`);
       }
       let syncPromise = null;
@@ -760,9 +788,9 @@
         if (payload.action === "deleteTask") {
           return !data.tasks.some(task => String(task.id) === String(payload.id));
         }
-        if (payload.action === "addAssignee") {
-          return Array.isArray(data.assignees) && data.assignees.includes(payload.name) &&
-            (!payload.icon || data.assigneeIcons?.[payload.name] === payload.icon);
+        if (payload.action === "addAssignee" || payload.action === "editAssignee") {
+          const profile = data.assigneeProfiles?.[payload.key || payload.name];
+          return profile?.name === payload.name && profile.icon === payload.icon && profile.theme === payload.theme;
         }
         return false;
       }
@@ -783,7 +811,7 @@
           if (attempt) await new Promise(resolve => setTimeout(resolve, 600));
           try {
             const result = await loadRemoteJsonp(url);
-            if (remoteHasPayload(result, payload)) return;
+            if (remoteHasPayload(result, payload)) return result;
           } catch (error) {
             lastError = error;
           }
@@ -827,17 +855,17 @@
       }
       async function persistRemote(payload) {
         const url = configuredUrl();
-        if (payload.action === "addAssignee") {
+        if (payload.action === "addAssignee" || payload.action === "editAssignee") {
           if (!url) { setSync("เก็บงานไว้ในเครื่อง"); return false; }
           setSync("กำลังสำรองรายชื่อ…", "pending");
           try {
             await sendRemotePayload(url, payload);
-            await verifyRemotePayload(url, payload);
+            const result = await verifyRemotePayload(url, payload);
             setSync("สำรองใน Google Sheets แล้ว");
-            return true;
+            return result;
           } catch (error) {
             console.error("Remote assignee backup failed:", error);
-            setSync("เก็บงานในเครื่องแล้ว · สำรองรายชื่อไม่สำเร็จ", "error");
+            setSync("เพิ่มรายชื่อใน Google Sheets ไม่สำเร็จ", "error");
             return false;
           }
         }
@@ -917,9 +945,10 @@
           state.assigneeIcons = { ...DEFAULT_ASSIGNEE_ICONS, ...state.assigneeIcons };
           if (result.assigneeIcons && typeof result.assigneeIcons === "object") {
             Object.entries(result.assigneeIcons).forEach(([name, icon]) => {
-              if (icon === "cat" || icon === "dog") state.assigneeIcons[name] = icon;
+              if (Object.hasOwn(PROFILE_ICONS, icon)) state.assigneeIcons[name] = icon;
             });
           }
+          if (result.assigneeProfiles) state.assigneeProfiles = result.assigneeProfiles;
           localUploads.forEach(task => enqueueTaskSync({ action: "upsertTask", task }));
           saveState();
           render();
@@ -986,8 +1015,8 @@
         }
         openModal(`<div class="modal-head"><h2>เข้าสู่ระบบ Admin 🔐</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
           <form id="adminLoginForm" class="form-grid"><div class="form-field"><label for="adminPinInput">รหัส Admin</label><input id="adminPinInput" name="adminPin" type="password" autocomplete="current-password" required></div>
-          <p class="settings-help">รหัสจะถูกตรวจสอบโดย Google Apps Script และจะไม่ถูกบันทึกในเครื่อง</p>
-          <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">เข้าสู่ระบบ</button></div></form>`);
+          <p class="settings-help">ระบบจะตรวจรหัส Admin เมื่อกดบันทึกรายชื่อ</p>
+          <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">ถัดไป</button></div></form>`);
         $("[data-cancel]").addEventListener("click", closeModal);
         $("#adminLoginForm").addEventListener("submit", event => {
           event.preventDefault();
@@ -997,64 +1026,79 @@
           openAdminPanel();
         });
       }
-      function openAdminPanel() {
+      function openAdminPanel(editKey = "") {
         if (!adminPin || !configuredUrl()) {
           adminPin = "";
           openAdminLogin();
           return;
         }
         const names = getAssigneeNames();
+        const activeName = editKey ? getAssigneeLabel(editKey) : "";
+        const activeIcon = getAssigneeIcon(editKey);
+        const activeTheme = getAssigneeTheme(editKey);
+        const submitLabel = editKey ? "บันทึกการแก้ไข" : "＋ เพิ่มชื่อ";
         openModal(`<div class="modal-head"><h2>จัดการรายชื่อ <span class="admin-badge">ADMIN</span></h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
-          <p class="settings-help">เพิ่มชื่อผู้รับผิดชอบได้เฉพาะ Admin การบันทึกชื่อจะตรวจรหัสกับ Apps Script ก่อน</p>
-          <div class="admin-list">${names.length ? names.map(name => `<div class="admin-person">${petEmoji(name)} ${escapeHTML(name)}</div>`).join("") : `<p class="settings-help">ยังไม่มีรายชื่อ</p>`}</div>
-          <form id="adminAddForm" class="form-grid"><fieldset class="pet-picker"><legend>เลือกไอคอนหน้าชื่อ</legend><label class="pet-choice"><input type="radio" name="icon" value="cat" checked><span class="home-option-icon cat" aria-hidden="true"></span><span>แมว</span></label><label class="pet-choice"><input type="radio" name="icon" value="dog"><span class="home-option-icon dog" aria-hidden="true"></span><span>หมา</span></label></fieldset><div class="form-field"><label for="newAssignee">ชื่อใหม่</label><input id="newAssignee" name="name" maxlength="60" required placeholder="ระบุชื่อผู้รับผิดชอบ"></div>
-          <div class="form-actions"><button class="secondary-button" type="button" id="adminLogout">ออกจากระบบ</button><button class="primary-button" type="submit">＋ เพิ่มชื่อ</button></div></form>`);
-        $("#adminLogout").addEventListener("click", () => { adminPin = ""; closeModal(); showToast("ออกจากระบบ Admin แล้ว"); });
-        $("#adminAddForm").addEventListener("submit", addAssigneeAsAdmin);
+          <div class="admin-list">${names.map(key => `<div class="admin-person" data-theme="${getAssigneeTheme(key)}">
+            <span class="home-option-icon ${getAssigneeIcon(key)}" aria-hidden="true"></span><strong>${escapeHTML(getAssigneeLabel(key))}</strong>
+            <button type="button" data-edit-assignee="${escapeHTML(key)}" aria-label="แก้ไข ${escapeHTML(getAssigneeLabel(key))}">แก้ไข</button>
+          </div>`).join("")}</div>
+          <form id="adminProfileForm" class="form-grid" data-edit-key="${escapeHTML(editKey)}">
+            <div class="form-field"><label for="newAssignee">ชื่อผู้รับผิดชอบ</label><input id="newAssignee" name="name" maxlength="60" required value="${escapeHTML(activeName)}" placeholder="ระบุชื่อผู้รับผิดชอบ"></div>
+            <fieldset class="pet-picker"><legend>ไอคอนหน้าชื่อ</legend>${Object.entries(PROFILE_ICONS).map(([icon, label]) => `<label class="pet-choice"><input type="radio" name="icon" value="${icon}"${icon === activeIcon ? " checked" : ""}><span class="home-option-icon ${icon}" aria-hidden="true"></span><span>${label}</span></label>`).join("")}</fieldset>
+            <fieldset class="theme-picker"><legend>สีธีมพาสเทล</legend>${Object.entries(PROFILE_THEMES).map(([theme, label]) => `<label class="theme-choice" data-theme="${theme}"><input type="radio" name="theme" value="${theme}"${theme === activeTheme ? " checked" : ""}>${label}</label>`).join("")}</fieldset>
+            <div class="form-actions">${editKey ? '<button class="secondary-button" type="button" id="adminCancelEdit">ยกเลิกแก้ไข</button>' : '<button class="secondary-button" type="button" id="adminLogout">ออกจากระบบ</button>'}<button class="primary-button" type="submit">${submitLabel}</button></div>
+          </form>`);
+        $$("[data-edit-assignee]").forEach(button => button.addEventListener("click", () => {
+          openAdminPanel(button.dataset.editAssignee);
+          $("#newAssignee").focus();
+        }));
+        $("#adminCancelEdit")?.addEventListener("click", () => openAdminPanel());
+        $("#adminLogout")?.addEventListener("click", () => { adminPin = ""; closeModal(); showToast("ออกจากระบบ Admin แล้ว"); });
+        $("#adminProfileForm").addEventListener("submit", saveAssigneeProfile);
       }
-      async function addAssigneeAsAdmin(event) {
+      async function saveAssigneeProfile(event) {
         event.preventDefault();
-        const input = $("#newAssignee");
-        const name = input.value.trim();
-        const icon = $("#adminAddForm input[name='icon']:checked")?.value;
+        const form = event.currentTarget;
+        const submit = $("button[type='submit']", form);
+        if (submit.disabled) return;
+        const key = form.dataset.editKey;
+        const name = $("#newAssignee", form).value.trim();
+        const icon = $("input[name='icon']:checked", form)?.value;
+        const theme = $("input[name='theme']:checked", form)?.value;
         if (!name || name.length > 60) return;
-        if (icon !== "cat" && icon !== "dog") {
-          showToast("กรุณาเลือกไอคอนหน้าชื่อ");
+        if (name === "all" || name.startsWith("=")) {
+          showToast("กรุณาใช้ชื่ออื่น");
           return;
         }
-        if (state.assignees.includes(name) || DEFAULT_ASSIGNEES.includes(name)) {
+        if (!Object.hasOwn(PROFILE_ICONS, icon) || !Object.hasOwn(PROFILE_THEMES, theme)) {
+          showToast("กรุณาเลือกไอคอนและสีธีม");
+          return;
+        }
+        if (getAssigneeNames().some(person => person !== key && (person === name || getAssigneeLabel(person) === name))) {
           showToast("มีชื่อนี้ในรายการแล้ว");
           return;
         }
-        const added = await persistRemote({ action: "addAssignee", name, icon, adminPin });
-        if (!added) {
-          showToast("ส่งคำขอไม่สำเร็จ ตรวจสอบการเชื่อมต่อ");
-          return;
-        }
-        let confirmed = false;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          if (attempt) await new Promise(resolve => setTimeout(resolve, 600));
-          try {
-            const result = await loadRemoteJsonp(configuredUrl());
-            if (Array.isArray(result.assignees) && result.assignees.includes(name)) {
-              state.assignees = normalizeAssignees(result.assignees);
-              state.assigneeIcons = { ...state.assigneeIcons, [name]: result.assigneeIcons?.[name] === "dog" ? "dog" : icon };
-              saveState();
-              render();
-              confirmed = true;
-              break;
-            }
-          } catch (error) {
-            console.error("Could not verify admin action:", error);
+        const url = configuredUrl();
+        const submitLabel = submit.textContent;
+        submit.disabled = true;
+        submit.textContent = "กำลังบันทึก…";
+        try {
+          const result = await persistRemote({ action: key ? "editAssignee" : "addAssignee", key, name, icon, theme, adminPin });
+          if (url !== configuredUrl()) return;
+          if (!result) {
+            showToast("บันทึกไม่สำเร็จ ตรวจสอบรหัส Admin และเวอร์ชัน Apps Script");
+            return;
           }
+          state.assignees = normalizeAssignees([...state.assignees, ...result.assignees]);
+          state.assigneeProfiles = { ...state.assigneeProfiles, [key || name]: { name, icon, theme } };
+          saveState();
+          render();
+          showToast(key ? `บันทึกข้อมูลของ ${name} แล้ว` : `เพิ่ม ${name} แล้ว`);
+          if (form.isConnected) openAdminPanel();
+        } finally {
+          submit.disabled = false;
+          submit.textContent = submitLabel;
         }
-        if (!confirmed) {
-          setSync("ตรวจสอบสิทธิ์ Admin ไม่ผ่าน", "error");
-          showToast("เพิ่มชื่อไม่สำเร็จ ตรวจสอบรหัส Admin และลองอีกครั้ง");
-          return;
-        }
-        showToast(`เพิ่ม ${name} แล้ว`);
-        openAdminPanel();
       }
       $("#addTaskButton").addEventListener("click", () => openTaskModal());
       $("#settingsButton").addEventListener("click", openSettings);
