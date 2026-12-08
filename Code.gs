@@ -1,0 +1,196 @@
+const SHEET_TASKS = "Tasks";
+const SHEET_ASSIGNEES = "Assignees";
+const TASK_HEADERS = ["id", "title", "description", "status", "deadline", "priority", "assignee", "createdAt", "updatedAt"];
+const ASSIGNEE_HEADERS = ["name", "icon"];
+const DEFAULT_ASSIGNEES = ["ICE", "ING"];
+const DEFAULT_ASSIGNEE_ICONS = { ICE: "cat", ING: "dog" };
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || "list";
+  try {
+    if (action !== "list") throw new Error("Unsupported action");
+    const data = listData_();
+    return output_({ ok: true, tasks: data.tasks, assignees: data.assignees, assigneeIcons: data.assigneeIcons }, e && e.parameter && e.parameter.callback);
+  } catch (error) {
+    return output_({ ok: false, error: error.message || String(error) }, e && e.parameter && e.parameter.callback);
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    const body = e && e.postData && e.postData.contents;
+    if (!body) throw new Error("Missing request body");
+    const request = JSON.parse(body);
+    lock.waitLock(10000);
+    const result = handleRequest_(request);
+    return json_({ ok: true, result: result });
+  } catch (error) {
+    return json_({ ok: false, error: error.message || String(error) });
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
+}
+
+function handleRequest_(request) {
+  if (!request || typeof request.action !== "string") throw new Error("Missing action");
+  if (request.action === "upsertTask") return upsertTask_(request.task);
+  if (request.action === "deleteTask") return deleteTask_(request.id);
+  if (request.action === "addAssignee") {
+    authorizeAdmin_(request.adminPin);
+    return addAssignee_(request.name, request.icon);
+  }
+  throw new Error("Unsupported action");
+}
+
+function listData_() {
+  const ss = getSpreadsheet_();
+  const taskSheet = getOrCreateSheet_(ss, SHEET_TASKS, TASK_HEADERS);
+  const assigneeSheet = getOrCreateSheet_(ss, SHEET_ASSIGNEES, ASSIGNEE_HEADERS);
+  ensureDefaultAssignees_(assigneeSheet);
+  const tasks = readRows_(taskSheet, TASK_HEADERS).filter(row => row.id).map(row => ({
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    status: row.status || "pending",
+    deadline: row.deadline,
+    priority: row.priority || "medium",
+    assignee: row.assignee,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt
+  }));
+  const assigneeRows = readRows_(assigneeSheet, ASSIGNEE_HEADERS);
+  const assignees = [];
+  const assigneeIcons = {};
+  assigneeRows.forEach(row => {
+    const name = row.name.trim();
+    if (!name) return;
+    if (assignees.indexOf(name) === -1) assignees.push(name);
+    const icon = row.icon === "dog" || row.icon === "cat" ? row.icon : DEFAULT_ASSIGNEE_ICONS[name];
+    if (icon) assigneeIcons[name] = icon;
+  });
+  DEFAULT_ASSIGNEES.forEach(name => {
+    if (!assigneeIcons[name]) assigneeIcons[name] = DEFAULT_ASSIGNEE_ICONS[name];
+  });
+  return { tasks: tasks, assignees: assignees, assigneeIcons: assigneeIcons };
+}
+
+function upsertTask_(task) {
+  if (!task || !task.id || !String(task.title || "").trim()) throw new Error("Task id and title are required");
+  const sheet = getOrCreateSheet_(getSpreadsheet_(), SHEET_TASKS, TASK_HEADERS);
+  const data = sheet.getDataRange().getValues();
+  const idColumn = TASK_HEADERS.indexOf("id");
+  let targetRow = -1;
+  for (let row = 1; row < data.length; row++) {
+    if (String(data[row][idColumn]) === String(task.id)) {
+      targetRow = row + 1;
+      break;
+    }
+  }
+  const rowValues = TASK_HEADERS.map(header => {
+    const value = task[header];
+    return value === undefined || value === null ? "" : value;
+  });
+  if (targetRow < 0) sheet.appendRow(rowValues);
+  else sheet.getRange(targetRow, 1, 1, TASK_HEADERS.length).setValues([rowValues]);
+  return { id: String(task.id) };
+}
+
+function deleteTask_(id) {
+  if (!id) throw new Error("Task id is required");
+  const sheet = getOrCreateSheet_(getSpreadsheet_(), SHEET_TASKS, TASK_HEADERS);
+  const values = sheet.getDataRange().getValues();
+  const idColumn = TASK_HEADERS.indexOf("id");
+  for (let row = values.length - 1; row >= 1; row--) {
+    if (String(values[row][idColumn]) === String(id)) {
+      sheet.deleteRow(row + 1);
+      return { id: String(id) };
+    }
+  }
+  return { id: String(id), deleted: false };
+}
+
+function addAssignee_(name, icon) {
+  const normalized = String(name || "").trim();
+  const normalizedIcon = String(icon || "cat");
+  if (!normalized || normalized.length > 60) throw new Error("Assignee name must contain 1 to 60 characters");
+  if (normalizedIcon !== "cat" && normalizedIcon !== "dog") throw new Error("Assignee icon must be cat or dog");
+  const sheet = getOrCreateSheet_(getSpreadsheet_(), SHEET_ASSIGNEES, ASSIGNEE_HEADERS);
+  const names = readRows_(sheet, ASSIGNEE_HEADERS).map(row => row.name.trim());
+  if (names.indexOf(normalized) === -1) sheet.appendRow([normalized, normalizedIcon]);
+  return { name: normalized, icon: normalizedIcon };
+}
+
+function authorizeAdmin_(providedPin) {
+  const expectedPin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN");
+  if (!expectedPin) throw new Error("Admin access is not configured");
+  const candidate = String(providedPin || "");
+  let mismatch = expectedPin.length ^ candidate.length;
+  const length = Math.max(expectedPin.length, candidate.length);
+  for (let index = 0; index < length; index++) {
+    mismatch |= (expectedPin.charCodeAt(index) || 0) ^ (candidate.charCodeAt(index) || 0);
+  }
+  if (mismatch !== 0) throw new Error("Invalid admin credentials");
+}
+
+function ensureDefaultAssignees_(sheet) {
+  const existing = readRows_(sheet, ASSIGNEE_HEADERS).map(row => row.name.trim());
+  DEFAULT_ASSIGNEES.forEach(name => {
+    if (existing.indexOf(name) === -1) {
+      sheet.appendRow([name, DEFAULT_ASSIGNEE_ICONS[name]]);
+      existing.push(name);
+    }
+  });
+}
+
+function getSpreadsheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+  if (id) return SpreadsheetApp.openById(id);
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (!active) throw new Error("Set the SPREADSHEET_ID script property or bind this script to a spreadsheet");
+  return active;
+}
+
+function getOrCreateSheet_(spreadsheet, name, headers) {
+  let sheet = spreadsheet.getSheetByName(name);
+  if (!sheet) sheet = spreadsheet.insertSheet(name);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+  } else {
+    const existingWidth = Math.max(1, sheet.getLastColumn());
+    const existing = sheet.getRange(1, 1, 1, existingWidth).getValues()[0].map(String);
+    if (name === SHEET_ASSIGNEES && existing.length === 1 && existing[0] === "name" && headers.length === 2 && headers[1] === "icon") {
+      sheet.getRange(1, 2).setValue("icon");
+      return sheet;
+    }
+    if (headers.some((header, index) => existing[index] !== header)) {
+      throw new Error("Unexpected headers in sheet " + name + ". Expected: " + headers.join(", "));
+    }
+  }
+  return sheet;
+}
+
+function readRows_(sheet, headers) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const values = sheet.getRange(2, 1, lastRow - 1, headers.length).getDisplayValues();
+  return values.map(row => headers.reduce((item, header, index) => {
+    item[header] = row[index] || "";
+    return item;
+  }, {}));
+}
+
+function json_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function output_(value, callback) {
+  if (callback) {
+    if (!/^[A-Za-z_$][0-9A-Za-z_$]{0,100}$/.test(callback)) throw new Error("Invalid JSONP callback");
+    return ContentService.createTextOutput(callback + "(" + JSON.stringify(value) + ");")
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return json_(value);
+}
