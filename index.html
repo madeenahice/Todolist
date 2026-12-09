@@ -113,23 +113,26 @@
     main { padding: 16px 16px 24px; }
     .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin: 2px 2px 12px; }
     .section-heading h2 { margin: 0; font-family: "Mali", sans-serif; font-size: 19px; }
-    .task-stickers {
-      display: flex; justify-content: center; gap: clamp(8px, 3vw, 18px);
-      margin: 0 0 16px; padding: 16px 10px; border: 1px solid var(--line); border-radius: 22px;
+    .status-filters {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 6px;
+      margin-bottom: 16px; padding: 6px; border: 1px solid var(--line); border-radius: 16px;
       background: var(--pet-tint);
     }
-    .task-sticker {
-      width: min(26%, 100px); aspect-ratio: 1; border-radius: 16%;
+    .status-filters .chip {
+      display: grid; justify-items: center; align-content: center; gap: 6px;
+      min-height: 44px; padding: 8px 3px; border-radius: 12px; font-weight: 600;
+    }
+    .status-icon {
+      width: clamp(36px, 12vw, 66px); aspect-ratio: 1; border-radius: 16%;
       background-image: var(--pet-sheet); background-repeat: no-repeat;
       background-size: var(--pet-sheet-size); background-position: var(--pet-face);
-      box-shadow: 0 4px 10px rgba(41,51,79,.12);
     }
-    .ice-theme .task-sticker:nth-child(2) { background-position: 50% 6.7%; }
-    .ice-theme .task-sticker:nth-child(3) { background-position: 90.3% 93.5%; }
-    .dog-theme .task-sticker:nth-child(2) { background-position: 50% 4.2%; }
-    .dog-theme .task-sticker:nth-child(3) { background-position: 50% 34.8%; }
-    .pair-theme .task-sticker:nth-child(2) { background-position: 50% 6.7%; }
-    .pair-theme .task-sticker:nth-child(3) { background-position: 90.5% 93.5%; }
+    .ice-theme [data-status="in_progress"] .status-icon { background-position: 50% 6.7%; }
+    .ice-theme [data-status="completed"] .status-icon { background-position: 90.3% 93.5%; }
+    .dog-theme [data-status="in_progress"] .status-icon { background-position: 50% 4.2%; }
+    .dog-theme [data-status="completed"] .status-icon { background-position: 50% 34.8%; }
+    .pair-theme [data-status="in_progress"] .status-icon { background-position: 50% 6.7%; }
+    .pair-theme [data-status="completed"] .status-icon { background-position: 90.5% 93.5%; }
     .count-label { color: var(--muted); font-size: 12px; }
     .filter-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 12px; scrollbar-width: none; }
     .filter-strip::-webkit-scrollbar { display: none; }
@@ -367,11 +370,7 @@
       <section id="tasksView" class="hidden">
         <div class="section-heading"><h2 id="tasksHeading">รายการงาน <span aria-hidden="true">🐾</span></h2><span id="taskCount" class="count-label"></span></div>
         <div id="assigneeFilters" class="filter-strip" aria-label="กรองตามผู้รับผิดชอบ"></div>
-        <div id="taskStickers" class="task-stickers hidden" aria-hidden="true">
-          <span class="task-sticker"></span>
-          <span class="task-sticker"></span>
-          <span class="task-sticker"></span>
-        </div>
+        <div id="statusFilters" class="status-filters" role="group" aria-label="กรองตามสถานะ"></div>
         <div id="taskList" class="task-list"></div>
       </section>
       <section id="summaryView" class="hidden">
@@ -419,6 +418,7 @@
       const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
       let state = loadState();
       let activeFilter = "all";
+      let activeStatus = "";
       let summaryFilter = "all";
       let activeView = "home";
       let adminPin = "";
@@ -554,6 +554,7 @@
         }).join("");
         $$("[data-home-assignee]", options).forEach(button => button.addEventListener("click", () => {
           activeFilter = button.getAttribute("data-home-assignee");
+          activeStatus = "";
           setView("tasks");
         }));
       }
@@ -562,11 +563,16 @@
         const people = getAssigneeNames();
         const all = [{ id: "all", name: "ทั้งหมด" }, ...people.map(name => ({ id: name, name: getAssigneeLabel(name) }))];
         if (activeFilter !== "all" && !people.includes(activeFilter)) activeFilter = "all";
-        filters.classList.toggle("hidden", activeFilter !== "all");
-        filters.innerHTML = all.map(item => `<button class="chip${activeFilter === item.id ? " active" : ""}" type="button" data-assignee="${escapeHTML(item.id)}">${escapeHTML(item.name)}</button>`).join("");
-        $$("button", filters).forEach(button => button.addEventListener("click", () => {
+        filters.innerHTML = all.map(item => `<button class="chip${activeFilter === item.id ? " active" : ""}" type="button" data-assignee="${escapeHTML(item.id)}" aria-pressed="${activeFilter === item.id}">${escapeHTML(item.name)}</button>`).join("");
+        const buttons = $$("button", filters);
+        buttons.forEach(button => button.addEventListener("click", () => {
+          if (activeFilter !== button.dataset.assignee) activeStatus = "";
           activeFilter = button.dataset.assignee;
-          renderFilters();
+          buttons.forEach(chip => {
+            const selected = chip === button;
+            chip.classList.toggle("active", selected);
+            chip.setAttribute("aria-pressed", String(selected));
+          });
           renderTasks();
         }));
       }
@@ -575,16 +581,24 @@
         return `<svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="8" ry="6.5" fill="currentColor"/><ellipse cx="7.5" cy="12" rx="3.2" ry="4" fill="currentColor"/><ellipse cx="14.3" cy="8" rx="3.2" ry="4" fill="currentColor"/><ellipse cx="21.4" cy="8" rx="3.2" ry="4" fill="currentColor"/><ellipse cx="27" cy="13" rx="3.2" ry="4" fill="currentColor"/><text x="16" y="24" text-anchor="middle" font-size="8" font-weight="700" fill="#FFFDF9">${iconText}</text></svg>`;
       }
       function renderTasks() {
-        let tasks = state.tasks.filter(task => activeFilter === "all" || task.assignee === activeFilter);
-        tasks = sortTasks(tasks);
+        const tasks = sortTasks(state.tasks.filter(task =>
+          (activeFilter === "all" || task.assignee === activeFilter) &&
+          (activeStatus ? task.status === activeStatus : task.status !== "completed")
+        ));
         const assignee = activeFilter === "all" ? "" : activeFilter;
         if (activeView === "tasks") applyPetTheme(assignee);
-        $("#taskStickers").classList.toggle("hidden", !assignee);
+        $$("[data-status]", $("#statusFilters")).forEach(button => {
+          const selected = button.dataset.status === activeStatus;
+          button.classList.toggle("active", selected);
+          button.setAttribute("aria-pressed", String(selected));
+        });
         $("#tasksHeading").innerHTML = activeFilter === "all" ? 'รายการงาน <span aria-hidden="true">🐾</span>' : `${escapeHTML(getAssigneeLabel(activeFilter))} · รายการงาน`;
         $("#taskCount").textContent = `${tasks.length} งาน`;
         const list = $("#taskList");
         if (!tasks.length) {
-          list.innerHTML = `<div class="empty-state"><h3>ยังไม่มีงาน</h3><p>กดเพิ่มงานใหม่เพื่อเริ่มต้น</p></div>`;
+          list.innerHTML = activeStatus
+            ? '<div class="empty-state"><h3>ยังไม่มีงานในสถานะนี้</h3></div>'
+            : '<div class="empty-state"><h3>ไม่มีงานที่ต้องดำเนินการ</h3></div>';
           return;
         }
         list.innerHTML = tasks.map(task => {
@@ -986,6 +1000,7 @@
       function setView(view) {
         if (view === "home") {
           activeFilter = "all";
+          activeStatus = "";
           applyPetTheme("");
           renderFilters();
         }
@@ -1100,6 +1115,12 @@
           submit.textContent = submitLabel;
         }
       }
+      const statusFilters = $("#statusFilters");
+      statusFilters.innerHTML = STATUSES.map(status => `<button class="chip" type="button" data-status="${status}" aria-pressed="false" aria-controls="taskList"><span class="status-icon" aria-hidden="true"></span><span>${STATUS_LABELS[status]}</span></button>`).join("");
+      $$("button", statusFilters).forEach(button => button.addEventListener("click", () => {
+        activeStatus = activeStatus === button.dataset.status ? "" : button.dataset.status;
+        renderTasks();
+      }));
       $("#addTaskButton").addEventListener("click", () => openTaskModal());
       $("#settingsButton").addEventListener("click", openSettings);
       $("#adminButton").addEventListener("click", openAdminLogin);

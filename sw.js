@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "mooncat-todolist-v18";
+const CACHE_NAME = "mooncat-todolist-v21";
 const APP_SHELL = [
   "./",
   "./index.html",
