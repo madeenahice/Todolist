@@ -326,6 +326,15 @@
     .form-field textarea { min-height: 80px; resize: vertical; }
     .form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color: var(--brown); box-shadow: 0 0 0 3px rgba(156,115,75,.12); }
     .assignee-line { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+    .assignee-choices {
+      display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 8px;
+      border: 1px solid var(--line); border-radius: 14px;
+    }
+    .assignee-choices legend { color: var(--muted); font-size: 11px; }
+    .assignee-choices label {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+      padding: 6px 10px; cursor: pointer;
+    }
     .small-add { align-self: end; min-height: 46px; padding: 0 12px; border: 1px dashed var(--brown); border-radius: 14px; background: #FFF8E9; color: var(--brown); cursor: pointer; font-size: 11px; white-space: nowrap; }
     .form-actions { display: flex; gap: 9px; margin-top: 5px; }
     .primary-button, .secondary-button { min-height: 48px; flex: 1; border-radius: 15px; cursor: pointer; font-weight: 600; }
@@ -460,7 +469,21 @@
       function normalizeAssignees(names) {
         return [...new Set(names.filter(name => typeof name === "string" && name.trim()).map(name => name.trim()))];
       }
-      function getAssigneeNames() { return normalizeAssignees([...DEFAULT_ASSIGNEES, ...state.assignees]); }
+      function taskAssignees(task) {
+        const value = task.assignee;
+        if (typeof value === "string" && value.startsWith("assignees:[")) {
+          try {
+            const names = JSON.parse(value.slice("assignees:".length));
+            if (Array.isArray(names)) return normalizeAssignees(names);
+          } catch {
+            // Treat an invalid encoded value as a legacy name.
+          }
+        }
+        return normalizeAssignees([value]);
+      }
+      function getAssigneeNames() {
+        return normalizeAssignees([...DEFAULT_ASSIGNEES, ...state.assignees]);
+      }
       function isPendingTaskPayload(payload) {
         if (!payload || typeof payload !== "object") return false;
         if (payload.action === "upsertTask") return Boolean(payload.task && payload.task.id && payload.task.title);
@@ -582,7 +605,7 @@
       }
       function renderTasks() {
         const tasks = sortTasks(state.tasks.filter(task =>
-          (activeFilter === "all" || task.assignee === activeFilter) &&
+          (activeFilter === "all" || taskAssignees(task).includes(activeFilter)) &&
           (activeStatus ? task.status === activeStatus : task.status !== "completed")
         ));
         const assignee = activeFilter === "all" ? "" : activeFilter;
@@ -606,7 +629,9 @@
           const delta = daysUntil(task.deadline);
           const deadlineText = !task.deadline ? "ไม่กำหนดวัน" : delta < 0 && task.status !== "completed" ? `เลยกำหนด ${Math.abs(delta)} วัน` : delta === 0 && task.status !== "completed" ? "ครบกำหนดวันนี้" : `ครบกำหนด ${dateLabel(task.deadline)}`;
           const description = task.description ? `<p class="task-description">${escapeHTML(task.description)}</p>` : "";
-          const assignee = task.assignee ? `<span class="meta-pill">${petEmoji(task.assignee)} ${escapeHTML(getAssigneeLabel(task.assignee))}</span>` : "";
+          const assigneePills = taskAssignees(task).map(name =>
+            `<span class="meta-pill">${petEmoji(name)} ${escapeHTML(getAssigneeLabel(name))}</span>`
+          ).join("");
           return `<article class="task-card" data-task-id="${escapeHTML(task.id)}">
             <div class="deadline-bar ${deadlineTone}"></div>
             <div class="task-content">
@@ -615,7 +640,7 @@
                 <div class="task-title-wrap"><h3 class="task-title${task.status === "completed" ? " completed" : ""}">${escapeHTML(task.title)}</h3>${description}</div>
                 <div class="task-actions"><button type="button" data-action="edit" aria-label="แก้ไขงาน" title="แก้ไข">✎</button><button type="button" data-action="delete" aria-label="ลบงาน" title="ลบ">⋯</button></div>
               </div>
-              <div class="task-meta"><span class="meta-pill">${escapeHTML(deadlineText)}</span><span class="meta-pill priority-${escapeHTML(task.priority || "medium")}">สำคัญ${escapeHTML(PRIORITY_LABELS[task.priority] || "ปานกลาง")}</span>${assignee}</div>
+              <div class="task-meta"><span class="meta-pill">${escapeHTML(deadlineText)}</span><span class="meta-pill priority-${escapeHTML(task.priority || "medium")}">สำคัญ${escapeHTML(PRIORITY_LABELS[task.priority] || "ปานกลาง")}</span>${assigneePills}</div>
             </div>
           </article>`;
         }).join("");
@@ -685,7 +710,7 @@
           });
           assigneeSelect.dataset.bound = "true";
         }
-        const scopedTasks = state.tasks.filter(task => summaryFilter === "all" || task.assignee === summaryFilter);
+        const scopedTasks = state.tasks.filter(task => summaryFilter === "all" || taskAssignees(task).includes(summaryFilter));
         const orderedYears = availableFiscalYears(scopedTasks);
         const select = $("#fiscalYear");
         const previous = select.value;
@@ -725,17 +750,17 @@
       function closeModal() { $("#modalRoot").innerHTML = ""; }
       function openTaskModal(task = null) {
         const isEdit = Boolean(task);
-        const assignees = getAssigneeNames();
-        if (task && task.assignee && !assignees.includes(task.assignee)) assignees.push(task.assignee);
-        const defaultAssignee = task ? task.assignee : activeFilter === "all" ? "" : activeFilter;
-        const assigneeOptions = [`<option value=""${defaultAssignee ? "" : " selected"}>ยังไม่ระบุ</option>`, ...assignees.map(name => `<option value="${escapeHTML(name)}"${defaultAssignee === name ? " selected" : ""}>${escapeHTML(getAssigneeLabel(name))}</option>`)].join("");
+        const selectedAssignees = task ? taskAssignees(task) : activeFilter === "all" ? [] : [activeFilter];
+        const assigneeOptions = normalizeAssignees([...getAssigneeNames(), ...selectedAssignees]).map(name =>
+          `<label><input type="checkbox" name="assignee" value="${escapeHTML(name)}"${selectedAssignees.includes(name) ? " checked" : ""}> ${escapeHTML(getAssigneeLabel(name))}</label>`
+        ).join("");
         openModal(`<div class="modal-head"><h2>${isEdit ? "แก้ไขงาน" : "เพิ่มงานใหม่"} 🐾</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div>
           <form id="taskForm" class="form-grid">
             <div class="form-field"><label for="taskTitle">ชื่องาน *</label><input id="taskTitle" name="title" maxlength="120" required placeholder="วันนี้อยากทำอะไรดี?" value="${escapeHTML(task?.title || "")}"></div>
             <div class="form-field"><label for="taskDescription">รายละเอียด</label><textarea id="taskDescription" name="description" maxlength="1000" placeholder="จดรายละเอียดเพิ่มเติมไว้ตรงนี้">${escapeHTML(task?.description || "")}</textarea></div>
             <div class="form-field"><label for="taskDeadline">วันครบกำหนด</label><input id="taskDeadline" name="deadline" type="date" value="${escapeHTML(task?.deadline || "")}"></div>
             <div class="form-field"><label for="taskPriority">ระดับความสำคัญ</label><select id="taskPriority" name="priority"><option value="high"${task?.priority === "high" ? " selected" : ""}>สูง</option><option value="medium"${!task || task.priority === "medium" ? " selected" : ""}>ปานกลาง</option><option value="low"${task?.priority === "low" ? " selected" : ""}>ต่ำ</option></select></div>
-            <div class="form-field"><label for="taskAssignee">ผู้รับผิดชอบ</label><select id="taskAssignee" name="assignee">${assigneeOptions}</select></div>
+            <fieldset class="assignee-choices"><legend>ผู้รับผิดชอบ (เลือกได้หลายคน)</legend>${assigneeOptions}</fieldset>
             <div class="form-field"><label for="taskStatus">สถานะ</label><select id="taskStatus" name="status">${STATUSES.map(status => `<option value="${status}"${(task?.status || "pending") === status ? " selected" : ""}>${STATUS_LABELS[status]}</option>`).join("")}</select></div>
             <div class="form-actions"><button class="secondary-button" type="button" data-cancel>ยกเลิก</button><button class="primary-button" type="submit">บันทึกงาน</button></div>
           </form>`);
@@ -745,7 +770,10 @@
           const form = new FormData(event.currentTarget);
           const title = String(form.get("title") || "").trim();
           if (!title) return;
-          const assignee = String(form.get("assignee") || "");
+          const names = normalizeAssignees(form.getAll("assignee"));
+          const assignee = names.length > 1 || names[0]?.startsWith("assignees:[")
+            ? `assignees:${JSON.stringify(names)}`
+            : names[0] || "";
           const next = {
             id: task?.id || makeId(), title, description: String(form.get("description") || "").trim(),
             deadline: String(form.get("deadline") || ""), priority: String(form.get("priority") || "medium"),
@@ -754,7 +782,7 @@
           };
           if (!STATUSES.includes(next.status)) next.status = "pending";
           if (!["high", "medium", "low"].includes(next.priority)) next.priority = "medium";
-          if (assignee && !state.assignees.includes(assignee)) state.assignees.push(assignee);
+          state.assignees = normalizeAssignees([...state.assignees, ...names]);
           const index = state.tasks.findIndex(item => item.id === next.id);
           if (index >= 0) state.tasks[index] = next; else state.tasks.push(next);
           saveState();
@@ -783,7 +811,10 @@
         showToast("ลบงานแล้ว");
       }
       function openDetailsModal(title, tasks) {
-        const rows = tasks.length ? tasks.map(task => `<div class="detail-row"><strong>${escapeHTML(task.title)}</strong><span>${task.assignee ? petEmoji(task.assignee) : "🐾"} ${escapeHTML(getAssigneeLabel(task.assignee) || "ยังไม่ระบุผู้รับผิดชอบ")} · 📅 ${escapeHTML(dateLabel(task.deadline))}</span></div>`).join("") : `<div class="empty-state"><p>ยังไม่มีงานในหมวดนี้เลย 🌙</p></div>`;
+        const rows = tasks.length ? tasks.map(task => {
+          const owners = taskAssignees(task).map(name => `${petEmoji(name)} ${getAssigneeLabel(name)}`).join(", ");
+          return `<div class="detail-row"><strong>${escapeHTML(task.title)}</strong><span>${escapeHTML(owners || "🐾 ยังไม่ระบุผู้รับผิดชอบ")} · 📅 ${escapeHTML(dateLabel(task.deadline))}</span></div>`;
+        }).join("") : `<div class="empty-state"><p>ยังไม่มีงานในหมวดนี้เลย 🌙</p></div>`;
         openModal(`<div class="modal-head"><h2>${escapeHTML(title)}</h2><button class="close-button" type="button" aria-label="ปิด">×</button></div><div class="detail-list">${rows}</div>`);
       }
       let syncPromise = null;
